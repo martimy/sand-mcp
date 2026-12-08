@@ -1,4 +1,5 @@
 """YAML run configuration -> validated Problem + resolved algorithm Plan."""
+
 from __future__ import annotations
 
 import csv
@@ -22,7 +23,7 @@ class SlotChoice(_Base):
 
 
 class ProblemSpec(_Base):
-    nodes: Path | list[Node]          # CSV: id,x,y,weight
+    nodes: Path | list[Node]  # CSV: id,x,y,weight
     demands: Path | list[Demand] = []  # CSV: src,dst,volume
     tariff: Tariff
     distance_metric: str = "euclidean"
@@ -34,12 +35,18 @@ class ProblemSpec(_Base):
             if isinstance(src, list):
                 return src
             with open(base / src, newline="") as f:
-                return [model(**{k: v for k, v in r.items() if v not in (None, "")})
-                        for r in csv.DictReader(f)]
+                return [
+                    model(**{k: v for k, v in r.items() if v not in (None, "")})
+                    for r in csv.DictReader(f)
+                ]
+
         return Problem(
-            nodes=rows(self.nodes, Node), demands=rows(self.demands, Demand),
-            tariff=self.tariff, distance_metric=self.distance_metric,
-            max_utilization=self.max_utilization, max_hops=self.max_hops,
+            nodes=rows(self.nodes, Node),
+            demands=rows(self.demands, Demand),
+            tariff=self.tariff,
+            distance_metric=self.distance_metric,
+            max_utilization=self.max_utilization,
+            max_hops=self.max_hops,
         )
 
 
@@ -63,8 +70,9 @@ def load_config(path: str | Path) -> tuple[RunConfig, Path]:
 def run_file(path: str | Path, write: bool = True) -> Solution:
     cfg, base = load_config(path)
     problem = cfg.problem.build(base)
-    plan = registry.resolve(cfg.algorithm, cfg.params,
-                            {k: v.model_dump() for k, v in cfg.slots.items()})
+    plan = registry.resolve(
+        cfg.algorithm, cfg.params, {k: v.model_dump() for k, v in cfg.slots.items()}
+    )
     sol = plan.run(problem)
     if write:
         out = base / cfg.output.path

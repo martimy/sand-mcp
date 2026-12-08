@@ -1,4 +1,5 @@
 """Core data model shared by every SAND algorithm."""
+
 from __future__ import annotations
 
 import math
@@ -92,7 +93,11 @@ class Problem(_Base):
     def distance(self, a: str, b: str) -> float:
         p, q = self.index[a], self.index[b]
         dx, dy = p.x - q.x, p.y - q.y
-        return math.hypot(dx, dy) if self.distance_metric == "euclidean" else abs(dx) + abs(dy)
+        return (
+            math.hypot(dx, dy)
+            if self.distance_metric == "euclidean"
+            else abs(dx) + abs(dy)
+        )
 
     def link_cost(self, a: str, b: str, flow: float) -> float:
         return self.tariff.link_cost(flow / self.max_utilization, self.distance(a, b))

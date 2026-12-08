@@ -14,8 +14,10 @@ def test_loads_and_resolves():
     cfg, base = load_config(EX)
     problem = cfg.problem.build(base)
     assert len(problem.nodes) == 4 and problem.distance("A", "B") == 10
-    plan = registry.resolve(cfg.algorithm, cfg.params, {k: v.model_dump() for k, v in cfg.slots.items()})
-    assert plan.slots["routing"].impl.name == "shortest_path"   # default applied
+    plan = registry.resolve(
+        cfg.algorithm, cfg.params, {k: v.model_dump() for k, v in cfg.slots.items()}
+    )
+    assert plan.slots["routing"].impl.name == "shortest_path"  # default applied
     assert plan.slots["clustering"].params.capacity == 10
 
 
@@ -33,4 +35,5 @@ def test_bad_param_rejected():
 
 def test_describe_is_json_ready():
     import json
+
     json.dumps(registry.describe("mentor"))
