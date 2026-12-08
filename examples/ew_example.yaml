@@ -1,0 +1,13 @@
+# Esau-Williams example: one slot run on its own (no parent algorithm needed).
+problem:
+  nodes: ew_nodes.csv          # node O is the center; weights = traffic per node
+  tariff: {type: linear, cost_per_unit: 1.0}
+  distance_metric: euclidean
+
+slot:
+  kind: cmst
+  method: esau_williams
+  params: {center: O, capacity: 5}   # max total weight per branch
+
+compare_capacities: [3, 5, 8, 1000]  # extra runs for the comparison table
+plot: out/ew_example.png

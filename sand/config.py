@@ -1,5 +1,4 @@
 """YAML run configuration -> validated Problem + resolved algorithm Plan."""
-
 from __future__ import annotations
 
 import csv
@@ -23,7 +22,7 @@ class SlotChoice(_Base):
 
 
 class ProblemSpec(_Base):
-    nodes: Path | list[Node]  # CSV: id,x,y,weight
+    nodes: Path | list[Node]          # CSV: id,x,y,weight
     demands: Path | list[Demand] = []  # CSV: src,dst,volume
     tariff: Tariff
     distance_metric: str = "euclidean"
@@ -35,18 +34,12 @@ class ProblemSpec(_Base):
             if isinstance(src, list):
                 return src
             with open(base / src, newline="") as f:
-                return [
-                    model(**{k: v for k, v in r.items() if v not in (None, "")})
-                    for r in csv.DictReader(f)
-                ]
-
+                return [model(**{k: v for k, v in r.items() if v not in (None, "")})
+                        for r in csv.DictReader(f)]
         return Problem(
-            nodes=rows(self.nodes, Node),
-            demands=rows(self.demands, Demand),
-            tariff=self.tariff,
-            distance_metric=self.distance_metric,
-            max_utilization=self.max_utilization,
-            max_hops=self.max_hops,
+            nodes=rows(self.nodes, Node), demands=rows(self.demands, Demand),
+            tariff=self.tariff, distance_metric=self.distance_metric,
+            max_utilization=self.max_utilization, max_hops=self.max_hops,
         )
 
 
@@ -67,15 +60,14 @@ def load_config(path: str | Path) -> tuple[RunConfig, Path]:
     return RunConfig.model_validate(yaml.safe_load(path.read_text())), path.parent
 
 
-def run_file(path: str | Path, write: bool = True) -> Solution:
+def run_file(path: str | Path, write: bool = True, out: str | Path | None = None) -> Solution:
     cfg, base = load_config(path)
     problem = cfg.problem.build(base)
-    plan = registry.resolve(
-        cfg.algorithm, cfg.params, {k: v.model_dump() for k, v in cfg.slots.items()}
-    )
+    plan = registry.resolve(cfg.algorithm, cfg.params,
+                            {k: v.model_dump() for k, v in cfg.slots.items()})
     sol = plan.run(problem)
     if write:
-        out = base / cfg.output.path
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(sol.model_dump_json(indent=2))
+        dest = Path(out) if out else base / cfg.output.path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(sol.model_dump_json(indent=2))
     return sol

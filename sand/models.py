@@ -1,5 +1,4 @@
 """Core data model shared by every SAND algorithm."""
-
 from __future__ import annotations
 
 import math
@@ -33,6 +32,9 @@ class LinearTariff(_Base):
     type: Literal["linear"] = "linear"
     cost_per_unit: float = Field(gt=0)
 
+    def capacity_for(self, flow: float) -> float:
+        return flow
+
     def link_cost(self, flow: float, distance: float) -> float:
         return flow * self.cost_per_unit * distance
 
@@ -55,11 +57,17 @@ class DiscreteTariff(_Base):
             raise ValueError("option capacities must be strictly increasing")
         return self
 
-    def link_cost(self, flow: float, distance: float) -> float:
+    def option_for(self, flow: float) -> CapacityOption:
         for o in self.options:
-            if o.capacity >= flow:
-                return o.cost_per_distance * distance
+            if o.capacity >= flow - 1e-9:
+                return o
         raise ValueError(f"flow {flow} exceeds largest capacity")
+
+    def capacity_for(self, flow: float) -> float:
+        return self.option_for(flow).capacity
+
+    def link_cost(self, flow: float, distance: float) -> float:
+        return self.option_for(flow).cost_per_distance * distance
 
 
 Tariff = Annotated[Union[LinearTariff, DiscreteTariff], Field(discriminator="type")]
@@ -93,14 +101,14 @@ class Problem(_Base):
     def distance(self, a: str, b: str) -> float:
         p, q = self.index[a], self.index[b]
         dx, dy = p.x - q.x, p.y - q.y
-        return (
-            math.hypot(dx, dy)
-            if self.distance_metric == "euclidean"
-            else abs(dx) + abs(dy)
-        )
+        return math.hypot(dx, dy) if self.distance_metric == "euclidean" else abs(dx) + abs(dy)
 
     def link_cost(self, a: str, b: str, flow: float) -> float:
         return self.tariff.link_cost(flow / self.max_utilization, self.distance(a, b))
+
+    def link_capacity(self, flow: float) -> float:
+        """Capacity of the line chosen to carry `flow` (respecting max_utilization)."""
+        return self.tariff.capacity_for(flow / self.max_utilization)
 
 
 # -------------------------------------------------------------- outputs ----

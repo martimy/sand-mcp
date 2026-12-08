@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sand-mcp"
+version = "0.1.0"
+description = "Config-driven telecommunications network design algorithms (after Kershenbaum)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["pydantic>=2", "pyyaml", "networkx>=3"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+plot = ["matplotlib"]
+
+[project.scripts]
+sand = "sand.__main__:main"
+
+[tool.setuptools]
+packages = ["sand"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

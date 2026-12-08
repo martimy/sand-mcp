@@ -1,0 +1,13 @@
+# End-to-end run:  python -m sand run examples/centralized.yaml
+problem:
+  nodes: ew_nodes.csv            # node O is the center; weight = traffic sent to the center
+  tariff:
+    type: discrete               # one line type: carries up to 5 units, cost 1.0 per unit distance
+    options:
+      - {capacity: 5, cost_per_distance: 1.0}
+  distance_metric: euclidean
+algorithm: centralized_tree
+params: {center: O, capacity: 5}  # branch capacity; inherited by the tree slot
+slots:
+  tree: {method: esau_williams}   # omit to use the default
+output: {path: out/centralized.json}

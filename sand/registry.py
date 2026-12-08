@@ -1,5 +1,4 @@
 """Algorithm and slot registries. Everything is selected by name."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -20,8 +19,9 @@ class NoParams(BaseModel):
 
 @dataclass(frozen=True)
 class SlotDecl:
-    kind: str  # key into the slot-implementation registry
+    kind: str                 # key into the slot-implementation registry
     default: str | None = None  # None => the config must choose one
+    inherit: tuple[str, ...] = ()  # algorithm params copied into the slot's params
 
 
 @dataclass(frozen=True)
@@ -44,15 +44,11 @@ _ALGORITHMS: dict[str, AlgorithmSpec] = {}
 _SLOT_IMPLS: dict[str, dict[str, SlotImpl]] = {}
 
 
-def algorithm(
-    name: str,
-    params_model: type[BaseModel] = NoParams,
-    slots: Mapping[str, SlotDecl] | None = None,
-):
+def algorithm(name: str, params_model: type[BaseModel] = NoParams,
+              slots: Mapping[str, SlotDecl] | None = None):
     def deco(fn):
         _ALGORITHMS[name] = AlgorithmSpec(name, params_model, dict(slots or {}), fn)
         return fn
-
     return deco
 
 
@@ -60,7 +56,6 @@ def slot_impl(kind: str, name: str, params_model: type[BaseModel] = NoParams):
     def deco(fn):
         _SLOT_IMPLS.setdefault(kind, {})[name] = SlotImpl(kind, name, params_model, fn)
         return fn
-
     return deco
 
 
@@ -93,46 +88,48 @@ class Plan:
         return sol
 
 
-def resolve(
-    name: str,
-    params: Mapping | None = None,
-    slot_choices: Mapping[str, Mapping] | None = None,
-) -> Plan:
+def resolve(name: str, params: Mapping | None = None,
+            slot_choices: Mapping[str, Mapping] | None = None) -> Plan:
     if name not in _ALGORITHMS:
-        raise ConfigError(
-            f"unknown algorithm {name!r}; available: {sorted(_ALGORITHMS)}"
-        )
+        raise ConfigError(f"unknown algorithm {name!r}; available: {sorted(_ALGORITHMS)}")
     spec = _ALGORITHMS[name]
     p = _validate(spec.params_model, params or {}, f"{name}.params")
 
     choices = dict(slot_choices or {})
     extra = set(choices) - set(spec.slots)
     if extra:
-        raise ConfigError(
-            f"{name} has no slot(s) {sorted(extra)}; slots: {sorted(spec.slots)}"
-        )
+        raise ConfigError(f"{name} has no slot(s) {sorted(extra)}; slots: {sorted(spec.slots)}")
 
     bound: dict[str, BoundSlot] = {}
     for slot, decl in spec.slots.items():
         choice = choices.get(slot)
         method = choice["method"] if choice else decl.default
         if method is None:
-            raise ConfigError(
-                f"{name}: slot {slot!r} must be set; options: {sorted(_SLOT_IMPLS.get(decl.kind, {}))}"
-            )
+            raise ConfigError(f"{name}: slot {slot!r} must be set; options: {sorted(_SLOT_IMPLS.get(decl.kind, {}))}")
         impls = _SLOT_IMPLS.get(decl.kind, {})
         if method not in impls:
-            raise ConfigError(
-                f"{name}.slots.{slot}: unknown method {method!r}; options: {sorted(impls)}"
-            )
+            raise ConfigError(f"{name}.slots.{slot}: unknown method {method!r}; options: {sorted(impls)}")
         impl = impls[method]
-        sp = _validate(
-            impl.params_model,
-            (choice or {}).get("params", {}),
-            f"{name}.slots.{slot}.{method}.params",
-        )
+        sp_data = dict((choice or {}).get("params", {}))
+        for fld in decl.inherit:
+            if hasattr(p, fld) and fld in impl.params_model.model_fields:
+                val = getattr(p, fld)
+                if fld in sp_data and sp_data[fld] != val:
+                    raise ConfigError(f"{name}.slots.{slot}.params.{fld}={sp_data[fld]!r} "
+                                      f"conflicts with algorithm param {fld}={val!r}")
+                sp_data[fld] = val
+        sp = _validate(impl.params_model, sp_data, f"{name}.slots.{slot}.{method}.params")
         bound[slot] = BoundSlot(impl, sp)
     return Plan(spec, p, bound)
+
+
+def bind_slot(kind: str, method: str, params: Mapping | None = None) -> BoundSlot:
+    """Validate and bind one slot implementation on its own (no parent algorithm)."""
+    impls = _SLOT_IMPLS.get(kind, {})
+    if method not in impls:
+        raise ConfigError(f"unknown {kind} method {method!r}; options: {sorted(impls)}")
+    impl = impls[method]
+    return BoundSlot(impl, _validate(impl.params_model, params or {}, f"{kind}.{method}.params"))
 
 
 def list_algorithms() -> list[str]:
@@ -148,10 +145,9 @@ def describe(name: str) -> dict:
         "slots": {
             slot: {
                 "default": d.default,
-                "choices": {
-                    n: i.params_model.model_json_schema()
-                    for n, i in _SLOT_IMPLS.get(d.kind, {}).items()
-                },
+                "inherits": list(d.inherit),
+                "choices": {n: i.params_model.model_json_schema()
+                            for n, i in _SLOT_IMPLS.get(d.kind, {}).items()},
             }
             for slot, d in spec.slots.items()
         },
