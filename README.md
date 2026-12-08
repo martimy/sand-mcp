@@ -1,55 +1,167 @@
 # sand-mcp
-An MCP-Server as an AI interfaces for telecommunication networks design alogorithms.
 
+Telecommunications network design algorithms, driven by YAML configuration files, as a Python library and command-line tool. The algorithms follow Aaron Kershenbaum's *Telecommunications Network Design Algorithms*. An MCP server that lets AI assistants run them is planned but **not included yet**.
 
-## Content
+**Status: alpha.** The interfaces may still change.
 
-- `models.py`: The `Problem` object holds nodes, demands, a tariff (linear or discrete capacities), the distance metric, max utilization, and max hops. `Solution` holds links, routes, total cost, and the slot methods used. Validation catches duplicate nodes, unknown demand endpoints, and self-demands.
-- `registry.py`: Algorithms register with `@algorithm` and sub-algorithms with `@slot_impl(kind, name)`. `resolve()` validates the params and slot choices, applies slot defaults, and returns a `Plan`. Errors list the valid options. `describe()` returns JSON Schema for an algorithm's params and slot choices, which is what your MCP layer can use to guide a designer.
-- `config.py`: Loads the YAML and builds the `Problem` from CSV files for nodes and demands, so the YAML stays small.
-- `mentor.py`: Declares MENTOR's params and its three slots (clustering, backbone, routing) with stub implementations. The parameter names are placeholders until we port the actual algorithm.
+## Install
 
+```bash
+pip install sand-mcp
+```
 
-## Nodes
+From a clone of the repository (needed for the example files):
 
-`nodes.csv` has a header row and one row per node:
+```bash
+git clone https://github.com/martimy/sand-mcp
+cd sand-mcp
+pip install -e ".[dev,plot]"
+pytest
+```
+
+## Quick start
+
+```bash
+sand-mcp run examples/centralized.yaml
+```
+
+```yaml
+problem:
+  nodes: ew_nodes.csv            # node O is the center; weight = traffic sent to the center
+  tariff:
+    type: discrete               # one line type: up to 5 units, cost 1.0 per unit distance
+    options:
+      - {capacity: 5, cost_per_distance: 1.0}
+  distance_metric: euclidean
+algorithm: centralized_tree
+params: {center: O, capacity: 5}  # max total weight per branch
+slots:
+  tree: {method: esau_williams}
+output: {path: out/centralized.json}
+```
+
+```
+algorithm : centralized_tree  (slots: {'tree': 'esau_williams'})
+total cost: 288.29   links: 12
+  star_cost             441.60
+  saving_pct            34.72
+  branches              6.00
+  max_branch_load       5.00
+  max_link_utilization  1.00
+written to examples/out/centralized.json
+```
+
+The tree built for this example (square = center, colors = branches):
+
+![Esau-Williams tree](https://raw.githubusercontent.com/martimy/sand-mcp/main/docs/ew_example.png)
+
+## Command line
+
+| Command | Purpose |
+|---|---|
+| `sand-mcp run CONFIG.yaml [-o OUT.json]` | Run a configuration and write the solution as JSON |
+| `sand-mcp list` | List available algorithms |
+| `sand-mcp describe ALGORITHM` | Print its parameters and slot choices as JSON Schema |
+
+`python -m sand_mcp` works too.
+
+## Configuration
+
+| Key | Meaning |
+|---|---|
+| `problem` | Nodes, demands, tariff, distance metric, `max_utilization` (0 to 1), `max_hops` |
+| `algorithm` | Name of a top-level algorithm (see `sand-mcp list`) |
+| `params` | That algorithm's parameters, validated against its schema |
+| `slots` | Sub-algorithms chosen **by name**, each with its own `params`. Omitted slots use the algorithm's default. |
+| `output.path` | Where the solution JSON is written, relative to the YAML file |
+
+Errors name the offending key and list the valid choices. Parameters shared with a slot (here `center` and `capacity`) are written once under `params` and passed down; repeating a conflicting value in the slot is an error.
+
+### Nodes
+
+`nodes` is either a CSV path or an inline list (`nodes: [{id: A, x: 0, y: 0, weight: 5}, ...]`).
 
 ```csv
 id,x,y,weight
 A,0,0,5
 B,10,0,3
-C,10,8,4
-D,0,9,2
 ```
 
-| Column | Required | Meaning |
-|---|---|---|
-| `id` | yes | Unique node name (text). Duplicates are rejected. |
-| `x`, `y` | yes | Coordinates (numbers). Distances come from these, using `distance_metric` in the YAML (`euclidean` or `manhattan`). |
-| `weight` | no | Non-negative number, default 0. Meant for things like traffic originated or terminal count at the node. |
+- `id` (unique text), `x`, `y` (numbers) are required. `weight` is optional, non-negative, default 0: traffic originated or terminals at the node.
+- Header names must match exactly; unknown columns are rejected; empty cells count as missing.
+- Units of `x` and `y` are yours to choose, since tariffs are per unit of distance. `distance_metric` is `euclidean` or `manhattan`.
 
-Rules:
+### Demands
 
-- The header names must match exactly, and unknown columns are rejected.
-- Empty cells are treated as missing, so a blank `weight` falls back to 0.
-- The units of `x` and `y` are yours to choose, since tariffs are applied per unit of distance.
-
-The matching `demands.csv` uses the header `src,dst,volume`. Both `src` and `dst` must be node ids from `nodes.csv`, `volume` must be greater than 0, and a node can't have a demand to itself.
-
-You can also skip the CSVs and list nodes inline in the YAML as `nodes: [{id: A, x: 0, y: 0, weight: 5}, ...]`.
-
-# Demands
+`demands` is a CSV path or an inline list. One row per directed demand:
 
 ```csv
 src,dst,volume
 A,B,2
 A,C,1.5
-D,C,1
 ```
 
-This is the file `demands.csv`, and it matches the four nodes A to D in `nodes.csv`.
+`src` and `dst` must be node ids, `volume` must be greater than 0, and a node cannot demand to itself. Both directions need their own row. Repeated pairs are not merged. Demands are used by the routing slot; `centralized_tree` ignores them and uses node weights instead.
 
-- **Columns:** `src` and `dst` are node ids that must exist in `nodes.csv`. `volume` is a number greater than 0, in whatever traffic units your tariff uses.
-- **Direction:** Each row is one demand from `src` to `dst`, and routes are keyed that way (`"A->C"`). If traffic flows both ways, add a second row (`C,A,1.5`). The loader does not assume demands are symmetric. If an algorithm later needs to treat them as undirected, that will be explicit in its params.
-- **Duplicates:** Repeating the same `src,dst` pair creates two separate demands. They are not merged, so combine them yourself if you want one.
-- **Empty file:** A header-only file is valid and gives a problem with no demands, but routing then returns nothing.
+### Tariff
+
+```yaml
+tariff: {type: linear, cost_per_unit: 0.01}       # cost = flow x cost_per_unit x distance
+tariff:                                           # line types: capacity + cost per unit distance
+  type: discrete
+  options:
+    - {capacity: 2, cost_per_distance: 0.6}
+    - {capacity: 5, cost_per_distance: 1.0}
+```
+
+With a discrete tariff each link gets the cheapest line type that carries its flow, respecting `max_utilization`. `centralized_tree` requires a discrete tariff.
+
+## What is included
+
+| Name | Kind | Description |
+|---|---|---|
+| `centralized_tree` | algorithm | Single-center tree design: a `tree` slot builds a capacitated spanning tree, then links are sized and costed |
+| `esau_williams` | slot `cmst` | Esau-Williams capacitated minimum spanning tree heuristic |
+| `mst` | slot `backbone` | Minimum spanning tree: `kruskal`, `prim`, `boruvka` |
+| `shortest_path` | slot `routing` | Routes each demand: `dijkstra`, `bellman_ford`, `floyd_warshall` |
+| `components`, `max_flow`, `min_cost_flow` | library functions | Connected components and single-commodity flows |
+
+All of these share one signature, `fn(problem, edges=None, *, params=None, **inputs)`, where `edges=None` means the complete graph, so any of them can be called directly from Python:
+
+```python
+from sand_mcp.models import Problem, Node, Demand, LinearTariff
+from sand_mcp.ch4 import mst, shortest_path
+
+problem = Problem(
+    nodes=[Node(id="A", x=0, y=0), Node(id="B", x=10, y=0), Node(id="C", x=10, y=8)],
+    demands=[Demand(src="A", dst="C", volume=1)],
+    tariff=LinearTariff(cost_per_unit=0.01),
+)
+tree = mst(problem)               # [('A', 'B'), ('B', 'C')]
+shortest_path(problem, tree)      # {'A->C': ['A', 'B', 'C']}
+```
+
+Solutions (`Solution` in `sand_mcp.models`) hold `links` (child side `a`, parent side `b`, `flow`, `capacity`, `cost`), `routes`, `total_cost`, `metrics`, and `slots_used`.
+
+## Roadmap
+
+Further capacitated-tree algorithms, terminal assignment and concentrator location, delay-based routing and capacity assignment, mesh topology optimization, and the MCP server. None of these exist yet.
+
+## Project layout
+
+```
+src/sand_mcp/   package: models, registry, config, ch4 (graph algorithms), ch5 (centralized design), centralized, CLI
+examples/       runnable configurations and data
+tests/          pytest suite
+docs/           images used by this README
+```
+
+## References
+
+Kershenbaum, A. *Telecommunications Network Design Algorithms*. McGraw-Hill, 1993.
+
+This is an independent implementation and is not affiliated with the author or publisher.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).

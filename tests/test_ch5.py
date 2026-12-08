@@ -3,9 +3,9 @@ import random
 import networkx as nx
 import pytest
 
-from sand import registry
-from sand.ch5 import EsauWilliamsParams, esau_williams
-from sand.models import LinearTariff, Node, Problem
+from sand_mcp import registry
+from sand_mcp.ch5 import EsauWilliamsParams, esau_williams
+from sand_mcp.models import LinearTariff, Node, Problem
 
 
 def make(nodes):

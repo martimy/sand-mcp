@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from sand import registry
-from sand.registry import ConfigError
+from sand_mcp import registry
+from sand_mcp.registry import ConfigError
 
 EX = Path(__file__).parent.parent / "examples"
 sys.path.insert(0, str(EX))
@@ -20,7 +20,7 @@ def test_example_runs_and_is_valid(tmp_path):
     for cap, n_branches, max_load, cost in rows:
         assert max_load <= cap
     # regression snapshot of the heuristic's output at capacity 5
-    from sand.config import ProblemSpec
+    from sand_mcp.config import ProblemSpec
     import yaml
     problem = ProblemSpec.model_validate(yaml.safe_load(cfg)["problem"]).build(tmp_path)
     brs = run_ew.branches(problem, tree, "O")

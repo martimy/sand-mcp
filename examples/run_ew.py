@@ -5,10 +5,9 @@ from pathlib import Path
 import networkx as nx
 import yaml
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
-import sand  # noqa: F401,E402  (registers algorithms)
-from sand import registry  # noqa: E402
-from sand.config import ProblemSpec  # noqa: E402
+import sand_mcp  # noqa: F401,E402  (registers algorithms)
+from sand_mcp import registry  # noqa: E402
+from sand_mcp.config import ProblemSpec  # noqa: E402
 
 
 def branches(problem, tree, center):

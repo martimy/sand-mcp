@@ -2,8 +2,8 @@ import math
 
 import pytest
 
-from sand import registry
-from sand.ch4 import (
+from sand_mcp import registry
+from sand_mcp.ch4 import (
     MstParams,
     NoRouteError,
     ShortestPathParams,
@@ -13,7 +13,7 @@ from sand.ch4 import (
     mst,
     shortest_path,
 )
-from sand.models import Demand, LinearTariff, Node, Problem
+from sand_mcp.models import Demand, LinearTariff, Node, Problem
 
 
 @pytest.fixture
@@ -82,12 +82,8 @@ def test_flows(prob):
 
 
 def test_registered_as_slots_with_consistent_signature(prob):
-    plan = registry.resolve(
-        "mentor", {}, {"backbone": {"method": "mst", "params": {"algorithm": "prim"}}}
-    )
-    t = plan.slots["backbone"](prob)  # edges=None -> complete graph
-    r = plan.slots["routing"](prob, t)  # same (problem, edges) shape
+    plan = registry.resolve("toy_routing", {}, {"backbone": {"method": "mst", "params": {"algorithm": "prim"}}})
+    t = plan.slots["backbone"](prob)                      # edges=None -> complete graph
+    r = plan.slots["routing"](prob, t)                    # same (problem, edges) shape
     assert r["A->C"] == ["A", "B", "C"]
-    assert "boruvka" in str(
-        registry.describe("mentor")["slots"]["backbone"]["choices"]["mst"]
-    )
+    assert "boruvka" in str(registry.describe("toy_routing")["slots"]["backbone"]["choices"]["mst"])

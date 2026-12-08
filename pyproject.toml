@@ -1,25 +1,52 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "sand-mcp"
-version = "0.1.0"
-description = "Config-driven telecommunications network design algorithms (after Kershenbaum)"
+dynamic = ["version"]
+description = "Config-driven telecommunications network design algorithms, with an MCP interface planned"
 readme = "README.md"
 requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Maen Artimy" }]
+keywords = ["network design", "telecommunications", "topology optimization", "esau-williams", "mcp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Telecommunications Industry",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: System :: Networking",
+    "Topic :: Scientific/Engineering",
+]
 dependencies = ["pydantic>=2", "pyyaml", "networkx>=3"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "build", "twine"]
 plot = ["matplotlib"]
 
-[project.scripts]
-sand = "sand.__main__:main"
+[project.urls]
+Homepage = "https://github.com/martimy/sand-mcp"
+Repository = "https://github.com/martimy/sand-mcp"
+Issues = "https://github.com/martimy/sand-mcp/issues"
 
-[tool.setuptools]
-packages = ["sand"]
+[project.scripts]
+sand-mcp = "sand_mcp.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "sand_mcp.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+sand_mcp = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]

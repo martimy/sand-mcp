@@ -1,4 +1,4 @@
-"""Command line:  python -m sand run CONFIG.yaml [-o OUT.json] | list | describe ALGORITHM"""
+"""Command line:  python -m sand_mcp run CONFIG.yaml [-o OUT.json] | list | describe ALGORITHM"""
 import argparse
 import json
 import sys
@@ -9,7 +9,7 @@ from .config import load_config, run_file
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m sand")
+    ap = argparse.ArgumentParser(prog="sand-mcp")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="run a YAML configuration")
     r.add_argument("config")

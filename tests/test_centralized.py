@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from sand import registry
-from sand.__main__ import main
-from sand.config import run_file
-from sand.registry import ConfigError
+from sand_mcp import registry
+from sand_mcp.__main__ import main
+from sand_mcp.config import run_file
+from sand_mcp.registry import ConfigError
 
 EX = Path(__file__).parent.parent / "examples" / "centralized.yaml"
 

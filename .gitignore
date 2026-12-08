@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 .mcp/
 examples/out/
+dist/
+build/
