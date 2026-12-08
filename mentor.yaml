@@ -1,0 +1,15 @@
+problem:
+  nodes: nodes.csv
+  demands: demands.csv
+  tariff: {type: linear, cost_per_unit: 0.01}
+  distance_metric: euclidean
+  max_utilization: 0.8
+algorithm: mentor
+params:
+  alpha: 0.5
+  backbone_threshold: 0.6
+slots:
+  clustering: {method: esau_williams, params: {capacity: 10}}
+  backbone: {method: mst}
+  # routing omitted -> default (shortest_path)
+output: {path: out/solution.json}

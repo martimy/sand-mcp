@@ -1,0 +1,135 @@
+"""Algorithm and slot registries. Everything is selected by name."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Callable, Mapping
+
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+from .models import Problem, Solution
+
+
+class ConfigError(ValueError):
+    pass
+
+
+class NoParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+@dataclass(frozen=True)
+class SlotDecl:
+    kind: str                 # key into the slot-implementation registry
+    default: str | None = None  # None => the config must choose one
+
+
+@dataclass(frozen=True)
+class SlotImpl:
+    kind: str
+    name: str
+    params_model: type[BaseModel]
+    fn: Callable[..., Any]
+
+
+@dataclass(frozen=True)
+class AlgorithmSpec:
+    name: str
+    params_model: type[BaseModel]
+    slots: dict[str, SlotDecl]
+    fn: Callable[[Problem, BaseModel, dict[str, "BoundSlot"]], Solution]
+
+
+_ALGORITHMS: dict[str, AlgorithmSpec] = {}
+_SLOT_IMPLS: dict[str, dict[str, SlotImpl]] = {}
+
+
+def algorithm(name: str, params_model: type[BaseModel] = NoParams,
+              slots: Mapping[str, SlotDecl] | None = None):
+    def deco(fn):
+        _ALGORITHMS[name] = AlgorithmSpec(name, params_model, dict(slots or {}), fn)
+        return fn
+    return deco
+
+
+def slot_impl(kind: str, name: str, params_model: type[BaseModel] = NoParams):
+    def deco(fn):
+        _SLOT_IMPLS.setdefault(kind, {})[name] = SlotImpl(kind, name, params_model, fn)
+        return fn
+    return deco
+
+
+class BoundSlot:
+    """A chosen implementation with validated params; call it like a function."""
+
+    def __init__(self, impl: SlotImpl, params: BaseModel):
+        self.impl, self.params = impl, params
+
+    def __call__(self, *args, **kwargs):
+        return self.impl.fn(*args, params=self.params, **kwargs)
+
+
+def _validate(model: type[BaseModel], data: Mapping, where: str) -> BaseModel:
+    try:
+        return model.model_validate(dict(data))
+    except ValidationError as e:
+        raise ConfigError(f"{where}: {e}") from e
+
+
+@dataclass
+class Plan:
+    spec: AlgorithmSpec
+    params: BaseModel
+    slots: dict[str, BoundSlot]
+
+    def run(self, problem: Problem) -> Solution:
+        sol = self.spec.fn(problem, self.params, self.slots)
+        sol.slots_used = {k: s.impl.name for k, s in self.slots.items()}
+        return sol
+
+
+def resolve(name: str, params: Mapping | None = None,
+            slot_choices: Mapping[str, Mapping] | None = None) -> Plan:
+    if name not in _ALGORITHMS:
+        raise ConfigError(f"unknown algorithm {name!r}; available: {sorted(_ALGORITHMS)}")
+    spec = _ALGORITHMS[name]
+    p = _validate(spec.params_model, params or {}, f"{name}.params")
+
+    choices = dict(slot_choices or {})
+    extra = set(choices) - set(spec.slots)
+    if extra:
+        raise ConfigError(f"{name} has no slot(s) {sorted(extra)}; slots: {sorted(spec.slots)}")
+
+    bound: dict[str, BoundSlot] = {}
+    for slot, decl in spec.slots.items():
+        choice = choices.get(slot)
+        method = choice["method"] if choice else decl.default
+        if method is None:
+            raise ConfigError(f"{name}: slot {slot!r} must be set; options: {sorted(_SLOT_IMPLS.get(decl.kind, {}))}")
+        impls = _SLOT_IMPLS.get(decl.kind, {})
+        if method not in impls:
+            raise ConfigError(f"{name}.slots.{slot}: unknown method {method!r}; options: {sorted(impls)}")
+        impl = impls[method]
+        sp = _validate(impl.params_model, (choice or {}).get("params", {}), f"{name}.slots.{slot}.{method}.params")
+        bound[slot] = BoundSlot(impl, sp)
+    return Plan(spec, p, bound)
+
+
+def list_algorithms() -> list[str]:
+    return sorted(_ALGORITHMS)
+
+
+def describe(name: str) -> dict:
+    """JSON-serializable description: what a designer (or an MCP client) can configure."""
+    spec = _ALGORITHMS[name]
+    return {
+        "algorithm": name,
+        "params_schema": spec.params_model.model_json_schema(),
+        "slots": {
+            slot: {
+                "default": d.default,
+                "choices": {n: i.params_model.model_json_schema()
+                            for n, i in _SLOT_IMPLS.get(d.kind, {}).items()},
+            }
+            for slot, d in spec.slots.items()
+        },
+    }
