@@ -1,4 +1,0 @@
-pydantic>=2
-pyyaml
-networkx>=3
-pytest
