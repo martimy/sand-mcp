@@ -53,7 +53,7 @@ written to examples/out/centralized.json
 
 The tree built for this example (square = center, colors = branches):
 
-![Esau-Williams tree](https://raw.githubusercontent.com/martimy/sand-mcp/main/docs/ew_example.png)
+![Esau-Williams tree](docs/ew_example.png)
 
 ## Command line
 
