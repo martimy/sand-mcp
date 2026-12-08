@@ -7,7 +7,7 @@ from sand import registry
 from sand.config import load_config
 from sand.registry import ConfigError
 
-EX = Path(__file__).parent.parent / "examples" / "mentor.yaml"
+EX = Path(__file__).parent.parent / "sand-mcp" / "mentor.yaml"
 
 
 def test_loads_and_resolves():
