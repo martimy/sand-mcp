@@ -1,0 +1,17 @@
+# Figure 5.1 of Kershenbaum's book. Link costs are given directly (explicit metric).
+# x, y are only used by Sharma's sweep; they are read off the layout of the figure,
+# so only the angular order of the nodes around node 0 matters.
+# Unit node weights and a branch capacity of 3 are inferred from the book's description of Sharma's result.
+problem:
+  nodes: book_fig_5_1_nodes.csv
+  link_costs: book_fig_5_1_costs.csv
+  distance_metric: explicit
+  tariff:
+    type: discrete
+    options:
+      - {capacity: 3, cost_per_distance: 1.0}
+algorithm: centralized_tree
+params: {center: "0", capacity: 3}   # quote numeric node ids so YAML keeps them as text
+slots:
+  tree: {method: unified}
+output: {path: out/book_fig_5_1.json}

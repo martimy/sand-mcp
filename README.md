@@ -53,7 +53,7 @@ written to examples/out/centralized.json
 
 The tree built for this example (square = center, colors = branches):
 
-![Esau-Williams tree](docs/ew_example.png)
+![Esau-Williams tree](https://raw.githubusercontent.com/martimy/sand-mcp/main/docs/ew_example.png)
 
 ## Command line
 
@@ -69,7 +69,7 @@ The tree built for this example (square = center, colors = branches):
 
 | Key | Meaning |
 |---|---|
-| `problem` | Nodes, demands, tariff, distance metric, `max_utilization` (0 to 1), `max_hops` |
+| `problem` | Nodes, demands, tariff, distance metric (and `link_costs` if explicit), `max_utilization` (0 to 1), `max_hops` |
 | `algorithm` | Name of a top-level algorithm (see `sand-mcp list`) |
 | `params` | That algorithm's parameters, validated against its schema |
 | `slots` | Sub-algorithms chosen **by name**, each with its own `params`. Omitted slots use the algorithm's default. |
@@ -87,9 +87,23 @@ A,0,0,5
 B,10,0,3
 ```
 
-- `id` (unique text), `x`, `y` (numbers) are required. `weight` is optional, non-negative, default 0: traffic originated or terminals at the node.
+- `id` (unique text) is required. `x`, `y` (numbers) are required for the `euclidean` and `manhattan` metrics and for Sharma's sweep, and optional with `explicit` costs. `weight` is optional, non-negative, default 0: traffic originated or terminals at the node.
+- Quote numeric ids in YAML (`center: "0"`) so they stay text.
 - Header names must match exactly; unknown columns are rejected; empty cells count as missing.
-- Units of `x` and `y` are yours to choose, since tariffs are per unit of distance. `distance_metric` is `euclidean` or `manhattan`.
+- Units of `x` and `y` are yours to choose, since tariffs are per unit of distance. `distance_metric` is `euclidean`, `manhattan`, or `explicit` (below).
+
+### Explicit link costs
+
+Real problems often come with a cost for every link instead of coordinates. Set `distance_metric: explicit` and give `link_costs` as a CSV path or an inline list:
+
+```csv
+a,b,cost
+0,1,7
+0,2,8
+1,2,6
+```
+
+Every pair of nodes needs exactly one row (costs are symmetric); missing or duplicate pairs are rejected. The cost then plays the role of distance everywhere, so a discrete tariff's `cost_per_distance: 1.0` makes the total cost the sum of the chosen link costs. `examples/book_fig_5_1.yaml` reproduces a worked example from Kershenbaum's book this way: Sharma's sweep gives 36 clockwise and 35 counterclockwise, and Esau-Williams gives the same 35.
 
 ### Demands
 
@@ -122,9 +136,14 @@ With a discrete tariff each link gets the cheapest line type that carries its fl
 |---|---|---|
 | `centralized_tree` | algorithm | Single-center tree design: a `tree` slot builds a capacitated spanning tree, then links are sized and costed |
 | `esau_williams` | slot `cmst` | Esau-Williams capacitated minimum spanning tree heuristic |
+| `greedy` | slot `cmst` | Greedy CMST: Kruskal's algorithm with a limit on branch weight |
+| `unified` | slot `cmst` | Unified algorithm; `vfunction` is `esau_williams` (default) or `kruskal` |
+| `sharma` | slot `cmst` | Sharma's angular sweep followed by an MST per sector; `direction`, `iterate_starts` |
 | `mst` | slot `backbone` | Minimum spanning tree: `kruskal`, `prim`, `boruvka` |
 | `shortest_path` | slot `routing` | Routes each demand: `dijkstra`, `bellman_ford`, `floyd_warshall` |
 | `components`, `max_flow`, `min_cost_flow` | library functions | Connected components and single-commodity flows |
+
+Choose any `cmst` method in the YAML, for example `tree: {method: sharma, params: {iterate_starts: true}}`, or compare them all with `python examples/compare_cmst.py`.
 
 All of these share one signature, `fn(problem, edges=None, *, params=None, **inputs)`, where `edges=None` means the complete graph, so any of them can be called directly from Python:
 
@@ -145,7 +164,7 @@ Solutions (`Solution` in `sand_mcp.models`) hold `links` (child side `a`, parent
 
 ## Roadmap
 
-Further capacitated-tree algorithms, terminal assignment and concentrator location, delay-based routing and capacity assignment, mesh topology optimization, and the MCP server. None of these exist yet.
+Terminal assignment and concentrator location, delay-based routing and capacity assignment, mesh topology optimization, and the MCP server. None of these exist yet.
 
 ## Project layout
 

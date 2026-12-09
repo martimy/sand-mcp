@@ -9,7 +9,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import registry
-from .models import Demand, Node, Problem, Solution, Tariff
+from .models import Demand, Node, PairCost, Problem, Solution, Tariff
 
 
 class _Base(BaseModel):
@@ -25,7 +25,8 @@ class ProblemSpec(_Base):
     nodes: Path | list[Node]          # CSV: id,x,y,weight
     demands: Path | list[Demand] = []  # CSV: src,dst,volume
     tariff: Tariff
-    distance_metric: str = "euclidean"
+    distance_metric: str = "euclidean"   # euclidean | manhattan | explicit
+    link_costs: Path | list[PairCost] = []  # CSV: a,b,cost  (with distance_metric: explicit)
     max_utilization: float = 1.0
     max_hops: int | None = None
 
@@ -38,6 +39,7 @@ class ProblemSpec(_Base):
                         for r in csv.DictReader(f)]
         return Problem(
             nodes=rows(self.nodes, Node), demands=rows(self.demands, Demand),
+            link_costs=rows(self.link_costs, PairCost),
             tariff=self.tariff, distance_metric=self.distance_metric,
             max_utilization=self.max_utilization, max_hops=self.max_hops,
         )

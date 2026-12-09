@@ -15,8 +15,8 @@ class _Base(BaseModel):
 # --------------------------------------------------------------- inputs ----
 class Node(_Base):
     id: str
-    x: float
-    y: float
+    x: float | None = None   # needed for euclidean/manhattan metrics and for Sharma's sweep
+    y: float | None = None
     weight: float = Field(0.0, ge=0)  # e.g. traffic originated / terminals
 
 
@@ -24,6 +24,14 @@ class Demand(_Base):
     src: str
     dst: str
     volume: float = Field(gt=0)
+
+
+class PairCost(_Base):
+    """Explicit cost (or length) of the link between two nodes; symmetric."""
+
+    a: str
+    b: str
+    cost: float = Field(ge=0)
 
 
 class LinearTariff(_Base):
@@ -77,7 +85,8 @@ class Problem(_Base):
     nodes: list[Node] = Field(min_length=2)
     demands: list[Demand] = []
     tariff: Tariff
-    distance_metric: Literal["euclidean", "manhattan"] = "euclidean"
+    distance_metric: Literal["euclidean", "manhattan", "explicit"] = "euclidean"
+    link_costs: list[PairCost] = []   # required for (and only used with) distance_metric: explicit
     max_utilization: float = Field(1.0, gt=0, le=1)
     max_hops: int | None = Field(None, ge=1)
 
@@ -87,6 +96,28 @@ class Problem(_Base):
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate node ids")
         known = set(ids)
+        if self.distance_metric == "explicit":
+            seen = set()
+            for p in self.link_costs:
+                if p.a not in known or p.b not in known:
+                    raise ValueError(f"link cost {p.a}-{p.b} references unknown node")
+                if p.a == p.b:
+                    raise ValueError(f"link cost from {p.a} to itself")
+                k = (p.a, p.b) if p.a <= p.b else (p.b, p.a)
+                if k in seen:
+                    raise ValueError(f"duplicate link cost for {k[0]}-{k[1]}")
+                seen.add(k)
+            missing = [(a, b) for i, a in enumerate(sorted(ids)) for b in sorted(ids)[i + 1:]
+                       if (a, b) not in seen]
+            if missing:
+                raise ValueError(f"explicit metric needs a cost for every pair; {len(missing)} missing, "
+                                 f"e.g. {missing[0][0]}-{missing[0][1]}")
+        else:
+            if self.link_costs:
+                raise ValueError("link_costs only apply with distance_metric: explicit")
+            no_xy = [n.id for n in self.nodes if n.x is None or n.y is None]
+            if no_xy:
+                raise ValueError(f"nodes {no_xy} need x and y for the {self.distance_metric} metric")
         for d in self.demands:
             if d.src not in known or d.dst not in known:
                 raise ValueError(f"demand {d.src}->{d.dst} references unknown node")
@@ -98,7 +129,16 @@ class Problem(_Base):
     def index(self) -> dict[str, Node]:
         return {n.id: n for n in self.nodes}
 
+    @cached_property
+    def cost_index(self) -> dict[tuple[str, str], float]:
+        return {((p.a, p.b) if p.a <= p.b else (p.b, p.a)): p.cost for p in self.link_costs}
+
     def distance(self, a: str, b: str) -> float:
+        """Link length/cost between two nodes (explicit table, or computed from coordinates)."""
+        if a == b:
+            return 0.0
+        if self.distance_metric == "explicit":
+            return self.cost_index[(a, b) if a <= b else (b, a)]
         p, q = self.index[a], self.index[b]
         dx, dy = p.x - q.x, p.y - q.y
         return math.hypot(dx, dy) if self.distance_metric == "euclidean" else abs(dx) + abs(dy)
