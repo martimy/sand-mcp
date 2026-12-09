@@ -1,0 +1,12 @@
+# Spanning-tree backbone + shortest-path routing of the demands:  sand-mcp run examples/routing.yaml
+problem:
+  nodes: routing_nodes.csv
+  demands: routing_demands.csv
+  tariff: {type: linear, cost_per_unit: 0.01}
+  distance_metric: euclidean
+  max_utilization: 0.8
+algorithm: tree_routing
+slots:
+  backbone: {method: mst, params: {algorithm: prim}}
+  routing: {method: shortest_path}      # omit either slot to use these defaults
+output: {path: out/routing.json}

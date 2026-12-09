@@ -55,13 +55,15 @@ The tree built for this example (square = center, colors = branches):
 
 ![Esau-Williams tree](https://raw.githubusercontent.com/martimy/sand-mcp/main/docs/ew_example.png)
 
+A second example uses demands: `sand-mcp run examples/routing.yaml` builds a spanning-tree backbone, routes three demands over it, and reports flows, costs, hop counts and utilization. It is a simple reference design, not an optimizer.
+
 ## Command line
 
 | Command | Purpose |
 |---|---|
 | `sand-mcp run CONFIG.yaml [-o OUT.json]` | Run a configuration and write the solution as JSON |
-| `sand-mcp list` | List available algorithms |
-| `sand-mcp describe ALGORITHM` | Print its parameters and slot choices as JSON Schema |
+| `sand-mcp list` | List algorithms, and the slot methods each can use |
+| `sand-mcp describe NAME` | Print an algorithm's parameters and slot choices as JSON Schema. `NAME` can also be `KIND/METHOD` for one slot method, e.g. `cmst/sharma` |
 
 `python -m sand_mcp` works too.
 
@@ -115,7 +117,7 @@ A,B,2
 A,C,1.5
 ```
 
-`src` and `dst` must be node ids, `volume` must be greater than 0, and a node cannot demand to itself. Both directions need their own row. Repeated pairs are not merged. Demands are used by the routing slot; `centralized_tree` ignores them and uses node weights instead.
+`src` and `dst` must be node ids, `volume` must be greater than 0, and a node cannot demand to itself. Both directions need their own row. Repeated pairs are not merged. Demands are used by `tree_routing`; `centralized_tree` ignores them and uses node weights instead. `max_hops`, if set, caps the number of hops on any route; `tree_routing` enforces it and the other algorithms ignore it.
 
 ### Tariff
 
@@ -135,6 +137,7 @@ With a discrete tariff each link gets the cheapest line type that carries its fl
 | Name | Kind | Description |
 |---|---|---|
 | `centralized_tree` | algorithm | Single-center tree design: a `tree` slot builds a capacitated spanning tree, then links are sized and costed |
+| `tree_routing` | algorithm | Baseline design: a `backbone` slot builds a tree, a `routing` slot routes every demand over it, then links are sized and costed |
 | `esau_williams` | slot `cmst` | Esau-Williams capacitated minimum spanning tree heuristic |
 | `greedy` | slot `cmst` | Greedy CMST: Kruskal's algorithm with a limit on branch weight |
 | `unified` | slot `cmst` | Unified algorithm; `vfunction` is `esau_williams` (default) or `kruskal` |
@@ -169,7 +172,7 @@ Terminal assignment and concentrator location, delay-based routing and capacity 
 ## Project layout
 
 ```
-src/sand_mcp/   package: models, registry, config, ch4 (graph algorithms), ch5 (centralized design), centralized, CLI
+src/sand_mcp/   package: models, registry, config, ch4 (graph algorithms), ch5 (centralized design), centralized, tree_routing, CLI
 examples/       runnable configurations and data
 tests/          pytest suite
 docs/           images used by this README

@@ -22,7 +22,7 @@ class CentralizedTreeParams(BaseModel):
 
 @algorithm("centralized_tree", CentralizedTreeParams, slots={
     "tree": SlotDecl("cmst", default="esau_williams", inherit=("center", "capacity")),
-})
+}, description="Single-center tree design: a capacitated spanning tree (tree slot), then sized and costed links")
 def centralized_tree(problem: Problem, params: CentralizedTreeParams, slots) -> Solution:
     """Each node sends its `weight` to the center. Link flow = weight of everything
     below the link, so Link.a is the child side and Link.b the parent side (flow a -> b).

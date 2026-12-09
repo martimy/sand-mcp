@@ -1,6 +1,7 @@
 """Algorithm and slot registries. Everything is selected by name."""
 from __future__ import annotations
 
+import inspect
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping
 
@@ -38,16 +39,23 @@ class AlgorithmSpec:
     params_model: type[BaseModel]
     slots: dict[str, SlotDecl]
     fn: Callable[[Problem, BaseModel, dict[str, "BoundSlot"]], Solution]
+    description: str = ""
 
 
 _ALGORITHMS: dict[str, AlgorithmSpec] = {}
 _SLOT_IMPLS: dict[str, dict[str, SlotImpl]] = {}
 
 
+def _first_line(fn) -> str:
+    doc = (inspect.getdoc(fn) or "").strip()
+    return doc.splitlines()[0].strip() if doc else ""
+
+
 def algorithm(name: str, params_model: type[BaseModel] = NoParams,
-              slots: Mapping[str, SlotDecl] | None = None):
+              slots: Mapping[str, SlotDecl] | None = None, description: str | None = None):
     def deco(fn):
-        _ALGORITHMS[name] = AlgorithmSpec(name, params_model, dict(slots or {}), fn)
+        _ALGORITHMS[name] = AlgorithmSpec(name, params_model, dict(slots or {}), fn,
+                                          description or _first_line(fn))
         return fn
     return deco
 
@@ -136,11 +144,44 @@ def list_algorithms() -> list[str]:
     return sorted(_ALGORITHMS)
 
 
+def algorithm_descriptions() -> dict[str, str]:
+    return {n: _ALGORITHMS[n].description for n in sorted(_ALGORITHMS)}
+
+
+def list_slot_methods() -> dict[str, dict[str, str]]:
+    """slot kind -> {method name: one-line summary}"""
+    return {kind: {m: _first_line(i.fn) for m, i in sorted(impls.items())}
+            for kind, impls in sorted(_SLOT_IMPLS.items())}
+
+
+def slot_users() -> dict[str, list[str]]:
+    """slot kind -> the "algorithm.slot" places where a method of that kind can be chosen"""
+    out: dict[str, list[str]] = {}
+    for a in sorted(_ALGORITHMS):
+        for slot, decl in _ALGORITHMS[a].slots.items():
+            out.setdefault(decl.kind, []).append(f"{a}.{slot}")
+    return out
+
+
+def describe_slot(kind: str, method: str) -> dict:
+    """JSON-serializable description of one slot method (parameters and where it is used)."""
+    if kind not in _SLOT_IMPLS:
+        raise ConfigError(f"unknown slot kind {kind!r}; kinds: {sorted(_SLOT_IMPLS)}")
+    impls = _SLOT_IMPLS[kind]
+    if method not in impls:
+        raise ConfigError(f"unknown {kind} method {method!r}; options: {sorted(impls)}")
+    i = impls[method]
+    return {"kind": kind, "method": method, "summary": _first_line(i.fn),
+            "params_schema": i.params_model.model_json_schema(),
+            "used_by": slot_users().get(kind, [])}
+
+
 def describe(name: str) -> dict:
     """JSON-serializable description: what a designer (or an MCP client) can configure."""
     spec = _ALGORITHMS[name]
     return {
         "algorithm": name,
+        "description": spec.description,
         "params_schema": spec.params_model.model_json_schema(),
         "slots": {
             slot: {

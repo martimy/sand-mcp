@@ -13,5 +13,5 @@ problem:
 algorithm: centralized_tree
 params: {center: "0", capacity: 3}   # quote numeric node ids so YAML keeps them as text
 slots:
-  tree: {method: unified}
+  tree: {method: esau_williams}
 output: {path: out/book_fig_5_1.json}

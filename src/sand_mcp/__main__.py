@@ -1,4 +1,4 @@
-"""Command line:  python -m sand_mcp run CONFIG.yaml [-o OUT.json] | list | describe ALGORITHM"""
+"""Command line:  python -m sand_mcp run CONFIG.yaml [-o OUT.json] | list | describe NAME"""
 import argparse
 import json
 import sys
@@ -14,19 +14,36 @@ def main(argv=None) -> int:
     r = sub.add_parser("run", help="run a YAML configuration")
     r.add_argument("config")
     r.add_argument("-o", "--output", help="write the solution JSON here instead of the configured path")
-    sub.add_parser("list", help="list available algorithms")
-    d = sub.add_parser("describe", help="show an algorithm's params and slot choices as JSON")
-    d.add_argument("algorithm")
+    sub.add_parser("list", help="list algorithms and the slot methods they can use")
+    d = sub.add_parser("describe", help="show parameters and choices as JSON Schema")
+    d.add_argument("algorithm", metavar="NAME",
+                   help="an algorithm, or KIND/METHOD for a slot method (for example cmst/sharma)")
     args = ap.parse_args(argv)
 
     try:
         if args.cmd == "list":
-            print("\n".join(registry.list_algorithms()))
+            descs = registry.algorithm_descriptions()
+            width = max(map(len, descs))
+            print("algorithms (use as `algorithm:` in a config):")
+            for name, text in descs.items():
+                print(f"  {name:<{width}}  {text}")
+            users = registry.slot_users()
+            print("\nslot methods (chosen under `slots:` of the algorithm that uses them):")
+            for kind, methods in registry.list_slot_methods().items():
+                where = ", ".join(users.get(kind, [])) or "no algorithm yet"
+                print(f"  {kind}: {', '.join(methods)}   [{where}]")
+            print("\nsand-mcp describe NAME            parameters of an algorithm")
+            print("sand-mcp describe KIND/METHOD     parameters of a slot method, e.g. cmst/sharma")
         elif args.cmd == "describe":
-            if args.algorithm not in registry.list_algorithms():
+            if "/" in args.algorithm:
+                kind, method = args.algorithm.split("/", 1)
+                data = registry.describe_slot(kind, method)
+            elif args.algorithm in registry.list_algorithms():
+                data = registry.describe(args.algorithm)
+            else:
                 raise registry.ConfigError(f"unknown algorithm {args.algorithm!r}; "
                                            f"available: {registry.list_algorithms()}")
-            print(json.dumps(registry.describe(args.algorithm), indent=2))
+            print(json.dumps(data, indent=2))
         else:
             cfg, base = load_config(args.config)
             sol = run_file(args.config, write=True, out=args.output)

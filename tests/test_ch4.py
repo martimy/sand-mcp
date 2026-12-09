@@ -82,8 +82,8 @@ def test_flows(prob):
 
 
 def test_registered_as_slots_with_consistent_signature(prob):
-    plan = registry.resolve("toy_routing", {}, {"backbone": {"method": "mst", "params": {"algorithm": "prim"}}})
+    plan = registry.resolve("tree_routing", {}, {"backbone": {"method": "mst", "params": {"algorithm": "prim"}}})
     t = plan.slots["backbone"](prob)                      # edges=None -> complete graph
     r = plan.slots["routing"](prob, t)                    # same (problem, edges) shape
     assert r["A->C"] == ["A", "B", "C"]
-    assert "boruvka" in str(registry.describe("toy_routing")["slots"]["backbone"]["choices"]["mst"])
+    assert "boruvka" in str(registry.describe("tree_routing")["slots"]["backbone"]["choices"]["mst"])
