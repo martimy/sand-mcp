@@ -76,7 +76,7 @@ def test_discrete_tariff_picks_lines_and_reports_overload():
 
 # --------------------------------------------------------------------- discovery ----
 def test_registry_lists_algorithms_and_slot_methods():
-    assert registry.list_algorithms() == ["centralized_tree", "tree_routing"]
+    assert registry.list_algorithms() == ["centralized_tree", "concentrator_location", "terminal_clustering", "tree_routing"]
     assert all(registry.algorithm_descriptions().values())
     assert registry.list_slot_methods()["cmst"].keys() == {"esau_williams", "greedy", "sharma", "unified"}
     users = registry.slot_users()
@@ -107,3 +107,12 @@ def test_cli_list_and_describe(capsys):
 def test_cli_runs_the_example(tmp_path, capsys):
     assert main(["run", str(EX), "-o", str(tmp_path / "s.json")]) == 0
     assert "avg_hops" in capsys.readouterr().out
+
+
+def test_algorithms_that_cost_links_say_so_when_the_problem_has_no_tariff():
+    nodes = [Node(id="A", x=0, y=0), Node(id="B", x=1, y=0)]
+    p = Problem(nodes=nodes, demands=[Demand(src="A", dst="B", volume=1)])     # tariff is optional now
+    with pytest.raises(ValueError, match="needs a tariff"):
+        registry.resolve("tree_routing").run(p)
+    with pytest.raises(ValueError, match="discrete tariff"):
+        registry.resolve("centralized_tree", {"center": "A", "capacity": 1}).run(p)

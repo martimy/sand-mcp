@@ -122,7 +122,8 @@ def get_input_formats() -> dict[str, object]:
     return {
         "problem_schema": ProblemSpec.model_json_schema(),
         "csv_formats": {
-            "nodes": "header id,x,y,weight; x,y optional with explicit costs; weight optional (default 0)",
+            "nodes": "header id,x,y,weight,terminal,site_cost,site_capacity; only id is required; x,y are needed "
+                     "for euclidean/manhattan metrics, com and sharma; weight defaults to 0; terminal defaults to true",
             "demands": "header src,dst,volume; one row per directed demand; volume > 0",
             "link_costs": "header a,b,cost; one row for every pair of nodes (symmetric), "
                           "used with distance_metric: explicit",
@@ -136,6 +137,14 @@ def get_input_formats() -> dict[str, object]:
             "centralized_tree needs a discrete tariff; node 'weight' is the traffic sent to the center, "
             "and params {center, capacity} (capacity = max total weight per branch).",
             "tree_routing needs demands; max_hops, if set, is enforced.",
+            "concentrator_location: terminals are the nodes with terminal=true (default) except the center; "
+            "candidate concentrator sites are the nodes with site_cost set (cost includes the line to the center; "
+            "optional site_capacity). The cost of linking terminal i to site j is the link cost or distance; a node that "
+            "is both terminal and site connects to itself at cost 0. add needs params.center and supports capacity; "
+            "drop and relaxation are uncapacitated; relaxation also reports a lower bound.",
+            "terminal_clustering needs x,y; choose slots.clustering.method 'com' and give n_clusters, weight_limit, "
+            "cost_factor (cost_rounding 'trunc' reproduces the book's integer arithmetic).",
+            "tariff is optional: concentrator_location and terminal_clustering do not use one.",
             "Sharma's sweep needs x and y for every node.",
         ],
     }

@@ -18,6 +18,10 @@ class Node(_Base):
     x: float | None = None   # needed for euclidean/manhattan metrics and for Sharma's sweep
     y: float | None = None
     weight: float = Field(0.0, ge=0)  # e.g. traffic originated / terminals
+    # roles in concentrator location problems (all optional):
+    terminal: bool = True                          # needs service (False for a pure candidate site)
+    site_cost: float | None = Field(None, ge=0)    # candidate concentrator site: its cost, incl. the line to the center
+    site_capacity: float | None = Field(None, gt=0)  # capacity of a concentrator placed here (None: use the algorithm's)
 
 
 class Demand(_Base):
@@ -84,7 +88,7 @@ Tariff = Annotated[Union[LinearTariff, DiscreteTariff], Field(discriminator="typ
 class Problem(_Base):
     nodes: list[Node] = Field(min_length=2)
     demands: list[Demand] = []
-    tariff: Tariff
+    tariff: Tariff | None = None   # not needed by every algorithm (e.g. concentrator location)
     distance_metric: Literal["euclidean", "manhattan", "explicit"] = "euclidean"
     link_costs: list[PairCost] = []   # required for (and only used with) distance_metric: explicit
     max_utilization: float = Field(1.0, gt=0, le=1)
@@ -143,12 +147,17 @@ class Problem(_Base):
         dx, dy = p.x - q.x, p.y - q.y
         return math.hypot(dx, dy) if self.distance_metric == "euclidean" else abs(dx) + abs(dy)
 
+    def _tariff(self):
+        if self.tariff is None:
+            raise ValueError("this problem has no tariff, but the algorithm needs one to cost links")
+        return self.tariff
+
     def link_cost(self, a: str, b: str, flow: float) -> float:
-        return self.tariff.link_cost(flow / self.max_utilization, self.distance(a, b))
+        return self._tariff().link_cost(flow / self.max_utilization, self.distance(a, b))
 
     def link_capacity(self, flow: float) -> float:
         """Capacity of the line chosen to carry `flow` (respecting max_utilization)."""
-        return self.tariff.capacity_for(flow / self.max_utilization)
+        return self._tariff().capacity_for(flow / self.max_utilization)
 
 
 # -------------------------------------------------------------- outputs ----
@@ -167,3 +176,5 @@ class Solution(_Base):
     total_cost: float
     metrics: dict[str, float] = {}
     slots_used: dict[str, str] = {}  # slot -> method name
+    assignment: dict[str, str] = {}  # location/clustering: terminal -> concentrator (or center) it connects to
+    concentrators: list[str] = []    # location/clustering: the selected concentrators or cluster heads

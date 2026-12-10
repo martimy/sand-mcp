@@ -24,7 +24,7 @@ class SlotChoice(_Base):
 class ProblemSpec(_Base):
     nodes: Path | list[Node]          # CSV: id,x,y,weight
     demands: Path | list[Demand] = []  # CSV: src,dst,volume
-    tariff: Tariff
+    tariff: Tariff | None = None
     distance_metric: str = "euclidean"   # euclidean | manhattan | explicit
     link_costs: Path | list[PairCost] = []  # CSV: a,b,cost  (with distance_metric: explicit)
     max_utilization: float = 1.0

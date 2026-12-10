@@ -27,6 +27,8 @@ def tree_routing(problem: Problem, params: NoParams, slots) -> Solution:
     """
     if not problem.demands:
         raise ValueError("tree_routing needs demands to route; the problem has none")
+    if problem.tariff is None:
+        raise ValueError("tree_routing needs a tariff to size and cost the links; the problem has none")
     tree = slots["backbone"](problem)
     routes = slots["routing"](problem, tree)
 

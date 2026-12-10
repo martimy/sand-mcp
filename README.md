@@ -1,5 +1,3 @@
-<!-- mcp-name: io.github.martimy/sand-mcp -->
-
 # sand-mcp
 
 Telecommunications network design algorithms, driven by YAML configuration files, as a Python library, a command-line tool, and an MCP server that lets AI assistants discover and run them. The algorithms follow Aaron Kershenbaum's *Telecommunications Network Design Algorithms*.
@@ -118,6 +116,7 @@ B,10,0,3
 ```
 
 - `id` (unique text) is required. `x`, `y` (numbers) are required for the `euclidean` and `manhattan` metrics and for Sharma's sweep, and optional with `explicit` costs. `weight` is optional, non-negative, default 0: traffic originated or terminals at the node.
+- For concentrator location, three more optional columns say what a node is: `terminal` (default true; false for a pure candidate site), `site_cost` (makes it a candidate concentrator site; the cost includes the line to the center) and `site_capacity`. A node can be both a terminal and a site.
 - Quote numeric ids in YAML (`center: "0"`) so they stay text.
 - Header names must match exactly; unknown columns are rejected; empty cells count as missing.
 - Units of `x` and `y` are yours to choose, since tariffs are per unit of distance. `distance_metric` is `euclidean`, `manhattan`, or `explicit` (below).
@@ -158,14 +157,31 @@ tariff:                                           # line types: capacity + cost 
     - {capacity: 5, cost_per_distance: 1.0}
 ```
 
-With a discrete tariff each link gets the cheapest line type that carries its flow, respecting `max_utilization`. `centralized_tree` requires a discrete tariff.
+With a discrete tariff each link gets the cheapest line type that carries its flow, respecting `max_utilization`. `centralized_tree` requires a discrete tariff. The tariff is optional for algorithms that don't cost links this way, such as `concentrator_location`.
+
+### Concentrator location
+
+`concentrator_location` takes terminals (nodes with `terminal` true, except the center), candidate sites (nodes with `site_cost`), and a `center`. The cost of linking terminal *i* to site *j* is their link cost or distance, and 0 for a node that is both. `total_cost` is the cost of the chosen concentrators plus every terminal's connection cost.
+
+```bash
+sand-mcp run examples/book_table_5_4.yaml     # change `method: drop` to add or relaxation
+```
+
+This is the book's Table 5.4 problem, and it reproduces the book's results: Drop 367 with concentrators 5 and 9, Add 374, and a Relaxation lower bound of 367, so Drop's solution is provably optimal. `add` needs a `center` and supports capacity (`capacity`, or `site_capacity` per site, plus `th_move` for moving terminals between concentrators); `drop` and `relaxation` are uncapacitated. The capacitated `add` follows the book's pseudocode, but I have not checked it against a worked example from the book.
+
+`examples/book_table_5_3.yaml` runs `terminal_clustering` with COM on the book's ten-terminal example.
 
 ## What is included
 
 | Name | Kind | Description |
 |---|---|---|
 | `centralized_tree` | algorithm | Single-center tree design: a `tree` slot builds a capacitated spanning tree, then links are sized and costed |
+| `concentrator_location` | algorithm | Choose concentrator sites and assign terminals to them (`location` slot: `add`, `drop`, `relaxation`) |
+| `terminal_clustering` | algorithm | Group terminals into weight-limited clusters (`clustering` slot: `com`) and name a head for each |
 | `tree_routing` | algorithm | Baseline design: a `backbone` slot builds a tree, a `routing` slot routes every demand over it, then links are sized and costed |
+| `add`, `drop` | slot `location` | Greedy concentrator location: start from the center and add concentrators, or start with all sites and drop them. `add` also handles concentrator capacity |
+| `relaxation` | slot `location` | Erlenkotter's relaxation: a lower bound on the best total cost, and a solution (Drop on the concentrators whose spare cost ran out) |
+| `com` | slot `clustering` | Center-of-mass clustering; `cost_rounding: trunc` reproduces the book's integer arithmetic |
 | `esau_williams` | slot `cmst` | Esau-Williams capacitated minimum spanning tree heuristic |
 | `greedy` | slot `cmst` | Greedy CMST: Kruskal's algorithm with a limit on branch weight |
 | `unified` | slot `cmst` | Unified algorithm; `vfunction` is `esau_williams` (default) or `kruskal` |
@@ -195,12 +211,12 @@ Solutions (`Solution` in `sand_mcp.models`) hold `links` (child side `a`, parent
 
 ## Roadmap
 
-Terminal assignment and concentrator location, delay-based routing and capacity assignment, and mesh topology optimization. None of these exist yet.
+Terminal assignment (5.2), delay-based routing and capacity assignment, and mesh topology optimization. None of these exist yet.
 
 ## Project layout
 
 ```
-src/sand_mcp/   package: models, registry, config, ch4 (graph algorithms), ch5 (centralized design), centralized, tree_routing, CLI
+src/sand_mcp/   package: models, registry, config, ch4 (graph algorithms), ch5 (centralized design), location (concentrator location, clustering), centralized, tree_routing, server, CLI
 examples/       runnable configurations and data
 tests/          pytest suite
 docs/           images used by this README
@@ -216,3 +232,4 @@ This is an independent implementation and is not affiliated with the author or p
 
 Apache-2.0. See [LICENSE](LICENSE).
 
+<!-- mcp-name: io.github.martimy/sand-mcp -->

@@ -1,0 +1,10 @@
+# Table 5.3 of Kershenbaum's book: the COM clustering example. The book's result, with unit weights:
+# clusters (10,3,4), (2,1,9,8), (7,5,6). cost_rounding: trunc reproduces its integer arithmetic.
+problem:
+  nodes: book_table_5_3_nodes.csv
+algorithm: terminal_clustering
+slots:
+  clustering:
+    method: com
+    params: {n_clusters: 3, weight_limit: 4, cost_factor: 0.5, cost_rounding: trunc}
+output: {path: out/book_table_5_3.json}
