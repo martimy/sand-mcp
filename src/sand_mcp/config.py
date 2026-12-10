@@ -62,12 +62,22 @@ def load_config(path: str | Path) -> tuple[RunConfig, Path]:
     return RunConfig.model_validate(yaml.safe_load(path.read_text())), path.parent
 
 
-def run_file(path: str | Path, write: bool = True, out: str | Path | None = None) -> Solution:
-    cfg, base = load_config(path)
+def plan_for(cfg: RunConfig, base: Path):
+    """Build the problem and resolve the algorithm without running it: (problem, plan)."""
     problem = cfg.problem.build(base)
     plan = registry.resolve(cfg.algorithm, cfg.params,
                             {k: v.model_dump() for k, v in cfg.slots.items()})
-    sol = plan.run(problem)
+    return problem, plan
+
+
+def solve(cfg: RunConfig, base: Path) -> Solution:
+    problem, plan = plan_for(cfg, base)
+    return plan.run(problem)
+
+
+def run_file(path: str | Path, write: bool = True, out: str | Path | None = None) -> Solution:
+    cfg, base = load_config(path)
+    sol = solve(cfg, base)
     if write:
         dest = Path(out) if out else base / cfg.output.path
         dest.parent.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,8 @@
+<!-- mcp-name: io.github.martimy/sand-mcp -->
+
 # sand-mcp
 
-Telecommunications network design algorithms, driven by YAML configuration files, as a Python library and command-line tool. The algorithms follow Aaron Kershenbaum's *Telecommunications Network Design Algorithms*. An MCP server that lets AI assistants run them is planned but **not included yet**.
+Telecommunications network design algorithms, driven by YAML configuration files, as a Python library, a command-line tool, and an MCP server that lets AI assistants discover and run them. The algorithms follow Aaron Kershenbaum's *Telecommunications Network Design Algorithms*.
 
 **Status: alpha.** The interfaces may still change.
 
@@ -57,12 +59,38 @@ The tree built for this example (square = center, colors = branches):
 
 A second example uses demands: `sand-mcp run examples/routing.yaml` builds a spanning-tree backbone, routes three demands over it, and reports flows, costs, hop counts and utilization. It is a simple reference design, not an optimizer.
 
+## MCP server
+
+`sand-mcp serve` starts an [MCP](https://modelcontextprotocol.io) server over stdio. For example, in Claude Desktop's configuration:
+
+```json
+{
+  "mcpServers": {
+    "sand-mcp": { "command": "uvx", "args": ["sand-mcp", "serve"] }
+  }
+}
+```
+
+For Claude Code: `claude mcp add sand-mcp -- uvx sand-mcp serve`.
+
+| Tool | Purpose |
+|---|---|
+| `list_algorithms` | Algorithms, their slots and the methods each slot accepts |
+| `describe_algorithm`, `describe_slot_method` | Parameters as JSON Schema |
+| `get_input_formats` | Schema of the `problem` argument, CSV layouts, and rules |
+| `validate_inputs` | Check a problem, parameters and slot choices without running |
+| `run_algorithm` | Run on an inline or CSV-based problem; optionally save the solution JSON |
+| `run_config_file` | Run a YAML configuration file, like `sand-mcp run` |
+
+The server also offers a `design_network` prompt that walks an assistant through discover, validate, run and compare. Problems can be passed inline or as CSV paths; relative paths resolve against the `base_dir` argument, and unless you pass one, against the server's working directory. Set the environment variable `SAND_MCP_ROOT` to a directory to confine every file the server reads or writes to it. Errors come back as plain messages that list the valid choices. `sand-mcp serve --transport streamable-http` serves over HTTP on `127.0.0.1:8000` instead (use `--host` and `--port`; no authentication is built in).
+
 ## Command line
 
 | Command | Purpose |
 |---|---|
 | `sand-mcp run CONFIG.yaml [-o OUT.json]` | Run a configuration and write the solution as JSON |
 | `sand-mcp list` | List algorithms, and the slot methods each can use |
+| `sand-mcp serve [--transport stdio\|streamable-http]` | Run the MCP server (stdio by default) |
 | `sand-mcp describe NAME` | Print an algorithm's parameters and slot choices as JSON Schema. `NAME` can also be `KIND/METHOD` for one slot method, e.g. `cmst/sharma` |
 
 `python -m sand_mcp` works too.
@@ -167,7 +195,7 @@ Solutions (`Solution` in `sand_mcp.models`) hold `links` (child side `a`, parent
 
 ## Roadmap
 
-Terminal assignment and concentrator location, delay-based routing and capacity assignment, mesh topology optimization, and the MCP server. None of these exist yet.
+Terminal assignment and concentrator location, delay-based routing and capacity assignment, and mesh topology optimization. None of these exist yet.
 
 ## Project layout
 
@@ -187,3 +215,4 @@ This is an independent implementation and is not affiliated with the author or p
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
+

@@ -1,4 +1,4 @@
-"""Command line:  python -m sand_mcp run CONFIG.yaml [-o OUT.json] | list | describe NAME"""
+"""Command line:  python -m sand_mcp run CONFIG.yaml [-o OUT.json] | list | describe NAME | serve"""
 import argparse
 import json
 import sys
@@ -18,10 +18,18 @@ def main(argv=None) -> int:
     d = sub.add_parser("describe", help="show parameters and choices as JSON Schema")
     d.add_argument("algorithm", metavar="NAME",
                    help="an algorithm, or KIND/METHOD for a slot method (for example cmst/sharma)")
+    sv = sub.add_parser("serve", help="run the MCP server (stdio by default)")
+    sv.add_argument("--transport", choices=["stdio", "streamable-http"], default="stdio")
+    sv.add_argument("--host", default="127.0.0.1", help="streamable-http only")
+    sv.add_argument("--port", type=int, default=8000, help="streamable-http only")
     args = ap.parse_args(argv)
 
     try:
-        if args.cmd == "list":
+        if args.cmd == "serve":
+            from .server import serve  # imported here so other commands start fast
+
+            serve(args.transport, args.host, args.port)
+        elif args.cmd == "list":
             descs = registry.algorithm_descriptions()
             width = max(map(len, descs))
             print("algorithms (use as `algorithm:` in a config):")

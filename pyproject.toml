@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sand-mcp"
 dynamic = ["version"]
-description = "Config-driven telecommunications network design algorithms, with an MCP interface planned"
+description = "Config-driven telecommunications network design algorithms, with a CLI and an MCP server"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Maen Artimy" }]
-keywords = ["network design", "telecommunications", "topology optimization", "esau-williams", "mcp"]
+keywords = ["network design", "telecommunications", "topology optimization", "esau-williams", "mcp", "model-context-protocol"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Education",
@@ -25,7 +25,7 @@ classifiers = [
     "Topic :: System :: Networking",
     "Topic :: Scientific/Engineering",
 ]
-dependencies = ["pydantic>=2", "pyyaml", "networkx>=3"]
+dependencies = ["pydantic>=2", "pyyaml", "networkx>=3", "mcp>=2,<3"]
 
 [project.optional-dependencies]
 dev = ["pytest", "build", "twine"]
