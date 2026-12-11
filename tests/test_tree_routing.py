@@ -116,3 +116,10 @@ def test_algorithms_that_cost_links_say_so_when_the_problem_has_no_tariff():
         registry.resolve("tree_routing").run(p)
     with pytest.raises(ValueError, match="discrete tariff"):
         registry.resolve("centralized_tree", {"center": "A", "capacity": 1}).run(p)
+
+
+def test_version_flag(capsys):
+    import sand_mcp
+    with pytest.raises(SystemExit) as e:
+        main(["--version"])
+    assert e.value.code == 0 and capsys.readouterr().out.strip() == f"sand-mcp {sand_mcp.__version__}"

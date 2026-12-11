@@ -123,7 +123,7 @@ B,10,0,3
 
 ### Explicit link costs
 
-Real problems often come with a cost for every link instead of coordinates. Set `distance_metric: explicit` and give `link_costs` as a CSV path or an inline list:
+Real problems often come with a cost for each possible link instead of coordinates. Set `distance_metric: explicit` and give `link_costs` as a CSV path or an inline list:
 
 ```csv
 a,b,cost
@@ -132,7 +132,7 @@ a,b,cost
 1,2,6
 ```
 
-Every pair of nodes needs exactly one row (costs are symmetric); missing or duplicate pairs are rejected. The cost then plays the role of distance everywhere, so a discrete tariff's `cost_per_distance: 1.0` makes the total cost the sum of the chosen link costs. `examples/book_fig_5_1.yaml` reproduces a worked example from Kershenbaum's book this way: Sharma's sweep gives 36 clockwise and 35 counterclockwise, and Esau-Williams gives the same 35.
+List each link once (costs are symmetric; a duplicate is rejected). **A pair you don't list has no link**: the algorithms never use it, and a terminal or node that ends up with no usable link is reported as an error. Leave out pairs freely for a partial network, or for rectangular data such as terminals-by-concentrators (`examples/book_table_5_5.yaml`). `esau_williams` is the one method that needs the center linked to every node, since it starts from a star; `unified`, `greedy` and `sharma` work on sparser networks. The cost then plays the role of distance everywhere, so a discrete tariff's `cost_per_distance: 1.0` makes the total cost the sum of the chosen link costs. `examples/book_fig_5_1.yaml` reproduces a worked example from Kershenbaum's book this way: Sharma's sweep gives 36 clockwise and 35 counterclockwise, and Esau-Williams gives the same 35.
 
 ### Demands
 
@@ -168,6 +168,8 @@ sand-mcp run examples/book_table_5_4.yaml     # change `method: drop` to add or 
 ```
 
 This is the book's Table 5.4 problem, and it reproduces the book's results: Drop 367 with concentrators 5 and 9, Add 374, and a Relaxation lower bound of 367, so Drop's solution is provably optimal. `add` needs a `center` and supports capacity (`capacity`, or `site_capacity` per site, plus `th_move` for moving terminals between concentrators); `drop` and `relaxation` are uncapacitated. The capacitated `add` follows the book's pseudocode, but I have not checked it against a worked example from the book.
+
+`examples/book_table_5_5.yaml` is the book's small rectangular example, with no center and only terminal-to-concentrator links; its relaxation bound is 21 and its solution costs 22.
 
 `examples/book_table_5_3.yaml` runs `terminal_clustering` with COM on the book's ten-terminal example.
 

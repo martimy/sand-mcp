@@ -70,6 +70,10 @@ def build_graph(
     for a, b in (combinations(ids, 2) if edges is None else edges):
         if a not in problem.index or b not in problem.index:
             raise ValueError(f"edge ({a}, {b}) references unknown node")
+        if not problem.linked(a, b):
+            if edges is None:
+                continue                                   # no such link in a partial cost table
+            raise ValueError(f"no link between {a} and {b} (it has no entry in link_costs)")
         g.add_edge(a, b, weight=1.0 if weight == "hops" else problem.distance(a, b))
     return g
 

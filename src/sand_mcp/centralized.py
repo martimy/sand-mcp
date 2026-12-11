@@ -64,13 +64,14 @@ def centralized_tree(problem: Problem, params: CentralizedTreeParams, slots) -> 
         routes[route_key(n, c)] = path
 
     total = sum(l.cost for l in links)
-    star = sum(problem.link_cost(c, n, problem.index[n].weight) for n in order[1:])
+    has_star = all(problem.linked(c, n) for n in order[1:])   # a partial cost table may lack some center links
+    star = sum(problem.link_cost(c, n, problem.index[n].weight) for n in order[1:]) if has_star else None
     top = [load[n] for n in g.neighbors(c)]
     return Solution(
         algorithm="centralized_tree", links=links, routes=routes, total_cost=total,
         metrics={
-            "star_cost": star,
-            "saving_pct": 100 * (1 - total / star) if star > 0 else 0.0,
+            **({"star_cost": star, "saving_pct": 100 * (1 - total / star) if star > 0 else 0.0}
+               if has_star else {}),
             "branches": float(len(top)),
             "max_branch_load": max(top, default=0.0),
             "max_link_utilization": max((l.flow / l.capacity for l in links), default=0.0),

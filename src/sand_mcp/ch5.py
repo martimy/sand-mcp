@@ -39,6 +39,15 @@ class SharmaParams(CmstParams):
     iterate_starts: bool = False     # also start the sweep at every node and keep the cheapest
 
 
+def _allowed(problem: Problem, edges) -> set[Edge] | None:
+    """Links an algorithm may use: None means every pair, otherwise the set. For a partial
+    explicit cost table only the links that exist qualify."""
+    if edges is None:
+        return None if problem.complete else problem.linked_pairs()
+    given = {edge_key(a, b) for a, b in edges}
+    return given if problem.complete else given & problem.linked_pairs()
+
+
 @slot_impl("cmst", "esau_williams", EsauWilliamsParams)
 def esau_williams(problem: Problem, edges=None, *,
                   params: EsauWilliamsParams | None = None) -> list[Edge]:
@@ -63,11 +72,12 @@ def esau_williams(problem: Problem, edges=None, *,
     if max(w.values(), default=0) > cap:
         raise ValueError("a node's weight exceeds the branch capacity")
 
-    allowed = None if edges is None else {edge_key(a, b) for a, b in edges}
+    allowed = _allowed(problem, edges)
     if allowed is not None:
         missing = [i for i in ids if edge_key(c, i) not in allowed]
         if missing:
-            raise ValueError(f"edges must link the center to every node; missing {missing}")
+            raise ValueError("esau_williams starts from a star, so the center must have a link to every node "
+                             f"(missing: {missing}); use unified or greedy for a sparser network")
 
     d = problem.distance
     comp = {i: i for i in ids}        # node -> branch id
@@ -157,7 +167,7 @@ def _prepare(problem: Problem, edges, params: CmstParams | None, name: str):
     w = {i: problem.index[i].weight for i in ids}
     if max(w.values(), default=0) > cap:
         raise ValueError("a node's weight exceeds the branch capacity")
-    allowed = None if edges is None else {edge_key(a, b) for a, b in edges}
+    allowed = _allowed(problem, edges)
     return c, cap, ids, w, allowed
 
 

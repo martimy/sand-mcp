@@ -35,7 +35,7 @@ class PairCost(_Base):
 
     a: str
     b: str
-    cost: float = Field(ge=0)
+    cost: float = Field(ge=0, allow_inf_nan=False)
 
 
 class LinearTariff(_Base):
@@ -111,11 +111,6 @@ class Problem(_Base):
                 if k in seen:
                     raise ValueError(f"duplicate link cost for {k[0]}-{k[1]}")
                 seen.add(k)
-            missing = [(a, b) for i, a in enumerate(sorted(ids)) for b in sorted(ids)[i + 1:]
-                       if (a, b) not in seen]
-            if missing:
-                raise ValueError(f"explicit metric needs a cost for every pair; {len(missing)} missing, "
-                                 f"e.g. {missing[0][0]}-{missing[0][1]}")
         else:
             if self.link_costs:
                 raise ValueError("link_costs only apply with distance_metric: explicit")
@@ -137,12 +132,32 @@ class Problem(_Base):
     def cost_index(self) -> dict[tuple[str, str], float]:
         return {((p.a, p.b) if p.a <= p.b else (p.b, p.a)): p.cost for p in self.link_costs}
 
+    @cached_property
+    def complete(self) -> bool:
+        """True when every pair of nodes can be linked (always, except for a partial explicit table)."""
+        n = len(self.nodes)
+        return self.distance_metric != "explicit" or len(self.cost_index) == n * (n - 1) // 2
+
+    def linked(self, a: str, b: str) -> bool:
+        """Can a link between a and b be built? A node is trivially linked to itself."""
+        if a == b or self.distance_metric != "explicit":
+            return True
+        return ((a, b) if a <= b else (b, a)) in self.cost_index
+
+    def linked_pairs(self) -> set[tuple[str, str]]:
+        """Every available link as a sorted (a, b) pair."""
+        if self.distance_metric == "explicit":
+            return set(self.cost_index)
+        ids = sorted(self.index)
+        return {(a, b) for i, a in enumerate(ids) for b in ids[i + 1:]}
+
     def distance(self, a: str, b: str) -> float:
-        """Link length/cost between two nodes (explicit table, or computed from coordinates)."""
+        """Link length/cost between two nodes: computed from coordinates, or looked up in the explicit
+        table, where a pair with no entry has no link and costs infinity."""
         if a == b:
             return 0.0
         if self.distance_metric == "explicit":
-            return self.cost_index[(a, b) if a <= b else (b, a)]
+            return self.cost_index.get((a, b) if a <= b else (b, a), math.inf)
         p, q = self.index[a], self.index[b]
         dx, dy = p.x - q.x, p.y - q.y
         return math.hypot(dx, dy) if self.distance_metric == "euclidean" else abs(dx) + abs(dy)

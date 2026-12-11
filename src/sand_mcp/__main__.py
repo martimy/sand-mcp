@@ -4,12 +4,13 @@ import json
 import sys
 from pathlib import Path
 
-from . import registry
+from . import __version__, registry
 from .config import load_config, run_file
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="sand-mcp")
+    ap.add_argument("--version", action="version", version=f"sand-mcp {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="run a YAML configuration")
     r.add_argument("config")

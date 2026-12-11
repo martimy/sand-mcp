@@ -105,6 +105,13 @@ def _instance(problem: Problem, edges, params: LocationParams | None, name: str,
     if uncapacitated_only and any(math.isfinite(c) for c in cap.values()):
         raise ValueError(f"{name} is the uncapacitated algorithm (the book gives no capacitated version); "
                          "remove capacity and site_capacity, or use the add method")
+    reach = sites + ([center] if center else [])
+    for t in terminals:                                  # a partial cost table may leave a terminal stranded
+        if not any(problem.linked(t, c) for c in reach):
+            raise ValueError(f"terminal {t!r} has no link to any candidate site or to the center")
+        if need_center and not problem.linked(t, center):
+            raise ValueError(f"terminal {t!r} has no link to the center {center!r}; add starts with every "
+                             "terminal connected to the center")
     return _Inst(problem, center, terminals, sites, {t: problem.index[t].weight for t in terminals},
                  {s: problem.index[s].site_cost for s in sites}, cap)
 

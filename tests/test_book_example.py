@@ -1,5 +1,6 @@
 """Figure 5.1 of the book (explicit link costs) and the explicit-cost feature itself."""
 
+import math
 from pathlib import Path
 
 import networkx as nx
@@ -131,8 +132,7 @@ def test_explicit_costs_need_no_coordinates_and_are_symmetric():
 @pytest.mark.parametrize(
     "costs,msg",
     [
-        (FULL[:2], "missing"),
-        (FULL + [PairCost(a="B", b="A", cost=9)], "duplicate"),
+            (FULL + [PairCost(a="B", b="A", cost=9)], "duplicate"),
         (FULL[:2] + [PairCost(a="B", b="Z", cost=1)], "unknown"),
         (FULL + [PairCost(a="A", b="A", cost=1)], "itself"),
     ],
@@ -157,3 +157,79 @@ def test_sharma_needs_coordinates():
     p = P(NODES, FULL)
     with pytest.raises(ValueError, match="coordinates"):
         sharma(p, params=SharmaParams(center="A", capacity=5))
+
+
+# ------------------------------------------------------------ partial cost tables ----
+from sand_mcp import registry as _registry
+from sand_mcp.ch4 import mst, shortest_path
+from sand_mcp.ch5 import UnifiedParams, unified
+from sand_mcp.models import Demand
+
+
+def partial():
+    """A-B-C-D chain plus a long A-D shortcut; B-D, A-C and everything else has no link. Center is A."""
+    nodes = [Node(id=i, weight=1) for i in "ABCD"]
+    costs = [PairCost(a="A", b="B", cost=2), PairCost(a="B", b="C", cost=2), PairCost(a="C", b="D", cost=2),
+             PairCost(a="A", b="D", cost=9)]
+    return Problem(nodes=nodes, link_costs=costs, distance_metric="explicit", demands=[Demand(src="A", dst="D", volume=1)])
+
+
+def test_unlisted_pairs_have_no_link():
+    p = partial()
+    assert not p.complete and p.linked("A", "B") and p.linked("B", "A") and p.linked("A", "A")
+    assert not p.linked("A", "C") and p.distance("A", "C") == math.inf and p.distance("D", "A") == 9
+    assert p.linked_pairs() == {("A", "B"), ("B", "C"), ("C", "D"), ("A", "D")}
+    assert Problem(nodes=[Node(id="a", x=0, y=0), Node(id="b", x=1, y=1)]).complete
+    with pytest.raises(ValueError):
+        PairCost(a="a", b="b", cost=math.inf)                       # a link has a finite cost or does not exist
+
+
+def test_graph_algorithms_only_use_links_that_exist():
+    p = partial()
+    assert mst(p) == [("A", "B"), ("B", "C"), ("C", "D")]           # 6, not the 9 shortcut
+    assert shortest_path(p, [("A", "B"), ("B", "C"), ("C", "D")])["A->D"] == ["A", "B", "C", "D"]
+    assert shortest_path(p)["A->D"] == ["A", "B", "C", "D"] or shortest_path(p)["A->D"] == ["A", "D"]
+    with pytest.raises(ValueError, match="no link between A and C"):
+        mst(p, [("A", "C")])
+
+
+def test_capacitated_trees_stay_on_existing_links():
+    p = partial()
+    tree = unified(p, params=UnifiedParams(center="A", capacity=3))
+    assert all(p.linked(a, b) for a, b in tree) and len(tree) == 3
+    sol = _registry.resolve("centralized_tree", {"center": "A", "capacity": 3}, {"tree": {"method": "unified"}}).run(
+        p.model_copy(update={"tariff": TARIFF}))
+    assert "star_cost" not in sol.metrics                            # A has no direct link to C, so no star to compare
+    with pytest.raises(ValueError, match="center"):
+        from sand_mcp.ch5 import esau_williams
+        esau_williams(p, params=EsauWilliamsParams(center="A", capacity=3))   # EW starts from a star it cannot build
+
+
+def test_random_partial_networks_only_ever_use_existing_links():
+    import random
+    from sand_mcp.ch5 import CmstParams, SharmaParams, greedy, sharma
+    rng = random.Random(4)
+    ok = 0
+    for _ in range(60):
+        n = rng.randint(5, 10)
+        pts = {f"n{i}": (rng.uniform(0, 100), rng.uniform(0, 100)) for i in range(n)}
+        ids = list(pts)
+        pairs = {tuple(sorted((a, b))) for a in ids for b in ids if a < b and rng.random() < 0.5}
+        pairs |= {tuple(sorted((ids[i], ids[(i + 1) % n]))) for i in range(n)}          # keep it connected
+        nodes = [Node(id=i, x=pts[i][0], y=pts[i][1], weight=rng.randint(1, 2)) for i in ids]
+        costs = [PairCost(a=a, b=b, cost=math.dist(pts[a], pts[b])) for a, b in pairs]
+        p = Problem(nodes=nodes, link_costs=costs, distance_metric="explicit")
+        assert p.linked_pairs() == pairs and p.complete == (len(pairs) == n * (n - 1) // 2)
+        cap, c = 6, ids[0]
+        for fn, params in [(greedy, CmstParams(center=c, capacity=cap)), (unified, UnifiedParams(center=c, capacity=cap)),
+                           (sharma, SharmaParams(center=c, capacity=cap, direction="both", iterate_starts=True))]:
+            try:
+                tree = fn(p, params=params)
+            except ValueError as e:
+                assert "could not connect" in str(e)                  # the network and capacity may rule out a tree
+                continue
+            ok += 1
+            assert all(tuple(sorted(e)) in pairs for e in tree) and len(tree) == n - 1
+        t = mst(p)
+        assert all(tuple(sorted(e)) in pairs for e in t) and len(t) == n - 1
+    assert ok > 60                                                    # most instances do produce trees

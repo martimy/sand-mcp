@@ -75,12 +75,10 @@ C55 = {"t1": [5, 9, 2, 6], "t2": [3, 1, 4, 1], "t3": [5, 8, 9, 7], "t4": [9, 3, 
 
 @pytest.fixture(scope="module")
 def t55():
-    # rectangular data: 4 terminals x 4 concentrators of cost 5 each. Explicit costs need a value for every
-    # pair, so terminal-terminal and site-site pairs get 0; the algorithms never look at them.
+    # rectangular data: 4 terminals x 4 concentrators of cost 5 each; only terminal-to-site links exist
     terms, sites = list(C55), ["c1", "c2", "c3", "c4"]
     nodes = [Node(id=t) for t in terms] + [Node(id=s, terminal=False, site_cost=5) for s in sites]
     costs = [PairCost(a=t, b=s, cost=C55[t][j]) for t in terms for j, s in enumerate(sites)]
-    costs += [PairCost(a=a, b=b, cost=0) for grp in (terms, sites) for a, b in itertools.combinations(grp, 2)]
     return Problem(nodes=nodes, link_costs=costs, distance_metric="explicit")
 
 
@@ -261,3 +259,25 @@ def test_registered_slots_and_algorithms():
         registry.resolve("terminal_clustering")                       # com has no sensible default
     d = registry.describe("concentrator_location")["slots"]["location"]
     assert d["default"] == "add" and d["inherits"] == ["center", "capacity"]
+
+
+def test_a_stranded_terminal_is_reported(t55):
+    lonely = t55.model_copy(update={"nodes": [*t55.nodes, Node(id="t5")]})
+    with pytest.raises(ValueError, match="'t5' has no link"):
+        relaxation(lonely, params=RelaxationParams())
+
+
+def test_add_needs_every_terminal_linked_to_the_center():
+    nodes = [Node(id="O"), Node(id="t1"), Node(id="t2"), Node(id="s", terminal=False, site_cost=5)]
+    costs = [PairCost(a="O", b="t1", cost=9), PairCost(a="t1", b="s", cost=1), PairCost(a="t2", b="s", cost=1)]
+    p = Problem(nodes=nodes, link_costs=costs, distance_metric="explicit")
+    with pytest.raises(ValueError, match="t2.*no link to the center"):
+        add(p, params=AddParams(center="O"))
+    assert drop(p, params=DropParams(center="O")).selected == ["s"]    # t2 can only reach s, so s stays
+
+
+def test_table_5_5_runs_from_its_example_files():
+    s = run_file(EX / "book_table_5_5.yaml", write=False)
+    assert s.metrics["lower_bound"] == 21 and s.total_cost == 22
+    assert s.concentrators == ["c1", "c3"] and s.assignment == {"t1": "c3", "t2": "c1", "t3": "c1", "t4": "c3"}
+    assert s.routes["t1->c3"] == ["t1", "c3"]                        # no center: routes end at the concentrator

@@ -125,8 +125,8 @@ def get_input_formats() -> dict[str, object]:
             "nodes": "header id,x,y,weight,terminal,site_cost,site_capacity; only id is required; x,y are needed "
                      "for euclidean/manhattan metrics, com and sharma; weight defaults to 0; terminal defaults to true",
             "demands": "header src,dst,volume; one row per directed demand; volume > 0",
-            "link_costs": "header a,b,cost; one row for every pair of nodes (symmetric), "
-                          "used with distance_metric: explicit",
+            "link_costs": "header a,b,cost; one row per available link (symmetric); a pair that is not listed "
+                          "has no link; used with distance_metric: explicit",
         },
         "notes": [
             "nodes/demands/link_costs may be inline lists or CSV paths (relative paths resolve against base_dir).",
