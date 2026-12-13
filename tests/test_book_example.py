@@ -1,5 +1,6 @@
 """Figure 5.1 of the book (explicit link costs) and the explicit-cost feature itself."""
 
+import itertools
 import math
 from pathlib import Path
 
@@ -233,3 +234,37 @@ def test_random_partial_networks_only_ever_use_existing_links():
         t = mst(p)
         assert all(tuple(sorted(e)) in pairs for e in t) and len(t) == n - 1
     assert ok > 60                                                    # most instances do produce trees
+
+
+# ------------------------------------------------------- Examples 5.2 and 5.3 (pages 185-188) ----
+def edges_of(*pairs):
+    return [tuple(sorted(p)) for p in pairs]
+
+
+def test_example_5_2_greedy_cmst_in_the_books_order(prob):
+    from sand_mcp.ch5 import CmstParams, _greedy_links
+    # "selects links (1,3), (1,2), and (0,1) ... completed with links (4,5) and (4,0). The total cost is 41"
+    order = _greedy_links(prob, None, CmstParams(center="0", capacity=3))
+    assert order == edges_of(("1", "3"), ("1", "2"), ("0", "1"), ("4", "5"), ("0", "4"))
+    assert cost(prob, order) == 41
+    # "lower cost feasible trees exist, for example (0,1), (1,3), (0,2), (2,4), (4,5), which has a cost of 36"
+    assert cost(prob, edges_of(("0", "1"), ("1", "3"), ("0", "2"), ("2", "4"), ("4", "5"))) == 36
+
+
+def test_example_5_3_esau_williams_steps_and_optimality(prob):
+    from sand_mcp.ch5 import UnifiedParams, _unified_links
+    d, center = prob.distance, "0"
+    # the tradeoffs of each node's nearest neighbor, as printed: 5-7, 6-8, 5-11, 7-14, 8-17
+    nearest = {n: min(d(n, m) for m in "12345" if m != n) for n in "12345"}
+    assert [nearest[n] - d(n, center) for n in "12345"] == [-2, -2, -6, -7, -9]
+    order = _unified_links(prob, None, UnifiedParams(center="0", capacity=3))
+    assert order[:3] == edges_of(("3", "5"), ("2", "4"), ("1", "3"))         # (5,3), (4,2), (3,1), as in the text
+    assert sorted(order[3:]) == edges_of(("0", "1"), ("0", "2")) and cost(prob, order) == 35
+    # "It is in fact the optimal solution ... known by exhaustively trying all possible solutions"
+    best = float("inf")
+    for seq in itertools.product(range(6), repeat=4):                       # every labeled tree on 6 nodes
+        tree = nx.from_prufer_sequence(list(seq))
+        if all(sum(1 for v in comp if v != 0) <= 3 for comp in
+               nx.connected_components(tree.subgraph(set(tree) - {0}))):
+            best = min(best, sum(d(str(a), str(b)) for a, b in tree.edges))
+    assert best == 35

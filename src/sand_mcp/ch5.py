@@ -150,6 +150,7 @@ class _Lines:
             a, b = b, a
         if b == self.c:
             self.conn[a] = True
+            self.V[a] = 0.0          # as in the book's Esau-Williams code: a connected line costs nothing more to reach the center
             return
         self.parent[b] = a
         self.wt[a] += self.wt[b]
@@ -183,6 +184,11 @@ def greedy(problem: Problem, edges=None, *, params: CmstParams | None = None) ->
     different components that can be merged without breaking the constraints.
     With a loose capacity this is exactly Kruskal's MST.
     """
+    return sorted(_greedy_links(problem, edges, params))
+
+
+def _greedy_links(problem, edges, params) -> list[Edge]:
+    """The links, in the order they are accepted."""
     c, cap, ids, w, allowed = _prepare(problem, edges, params, "greedy")
     d = problem.distance
     links = sorted((d(a, b), a, b) for a, b in
@@ -196,7 +202,7 @@ def greedy(problem: Problem, edges=None, *, params: CmstParams | None = None) ->
             lines.merge(ca, cb)
             tree.append(edge_key(a, b))
             if len(tree) == len(ids):
-                return sorted(tree)
+                return tree
     raise _not_connected()
 
 
@@ -211,6 +217,11 @@ def unified(problem: Problem, edges=None, *, params: UnifiedParams | None = None
     the component to the center) gives Esau-Williams; "kruskal" (V = 0) gives
     the greedy CMST.
     """
+    return sorted(_unified_links(problem, edges, params))
+
+
+def _unified_links(problem, edges, params) -> list[Edge]:
+    """The links, in the order they are accepted."""
     c, cap, ids, w, allowed = _prepare(problem, edges, params, "unified")
     d = problem.distance
     v0 = {i: (d(i, c) if params.vfunction == "esau_williams" else 0.0) for i in ids}
@@ -258,7 +269,7 @@ def unified(problem: Problem, edges=None, *, params: UnifiedParams | None = None
             tree.append(edge_key(n1, n2))
         ptr[n1] += 1                   # FindNextNeighbor
         push(n1)
-    return sorted(tree)
+    return tree
 
 
 @slot_impl("cmst", "sharma", SharmaParams)
