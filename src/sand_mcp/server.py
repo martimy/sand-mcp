@@ -142,6 +142,9 @@ def get_input_formats() -> dict[str, object]:
             "optional site_capacity). The cost of linking terminal i to site j is the link cost or distance; a node that "
             "is both terminal and site connects to itself at cost 0. add needs params.center and supports capacity; "
             "drop and relaxation are uncapacitated; relaxation also reports a lower bound.",
+            "terminal_assignment: the concentrators are the nodes with site_capacity (or site_cost) set; give terminals a "
+            "weight (for example 1 when a concentrator holds a number of terminals) so capacities bind. Methods: greedy "
+            "(any weights; alpha, exchange) and optimal (equal weights, provably least cost).",
             "terminal_clustering needs x,y; choose slots.clustering.method 'com' and give n_clusters, weight_limit, "
             "cost_factor (cost_rounding 'trunc' reproduces the book's integer arithmetic).",
             "tariff is optional: concentrator_location and terminal_clustering do not use one.",

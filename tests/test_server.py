@@ -39,7 +39,7 @@ def test_discovery_tools():
     err, out = call("list_algorithms")
     assert not err
     names = {a["name"]: a for a in out["algorithms"]}
-    assert set(names) == {"centralized_tree", "concentrator_location", "terminal_clustering", "tree_routing"}
+    assert set(names) == {"centralized_tree", "concentrator_location", "terminal_assignment", "terminal_clustering", "tree_routing"}
     tree = names["centralized_tree"]["slots"]["tree"]
     assert tree["default"] == "esau_williams" and "sharma" in tree["methods"]
     assert tree["inherits_from_params"] == ["center", "capacity"]
@@ -131,7 +131,7 @@ def test_save_to_and_the_root_restriction(tmp_path, monkeypatch):
 def test_real_stdio_server_via_the_cli_entry_point():
     server = StdioServerParameters(command=sys.executable, args=["-m", "sand_mcp", "serve"])
     err, out = call("list_algorithms", server=server)
-    assert not err and {a["name"] for a in out["algorithms"]} == {"centralized_tree", "concentrator_location", "terminal_clustering", "tree_routing"}
+    assert not err and {a["name"] for a in out["algorithms"]} == {"centralized_tree", "concentrator_location", "terminal_assignment", "terminal_clustering", "tree_routing"}
 
 
 def test_location_problem_from_csv_with_explicit_costs():
@@ -151,3 +151,12 @@ def test_location_problem_from_csv_with_explicit_costs():
                                           "n_clusters": 3, "weight_limit": 4, "cost_factor": 0.5,
                                           "cost_rounding": "trunc"}}}})
     assert not err and len(out["concentrators"]) == 3
+
+
+def test_terminal_assignment_through_the_server():
+    problem = {"nodes": "book_table_5_2_nodes.csv", "link_costs": "book_table_5_2_costs.csv", "distance_metric": "explicit"}
+    args = {"algorithm": "terminal_assignment", "base_dir": str(EX), "problem": problem}
+    err, out = call("run_algorithm", {**args, "slots": {"assignment": {"method": "optimal"}}})
+    assert not err and out["total_cost"] == 15 and out["metrics"]["max_load"] == 2
+    err, out = call("run_algorithm", {**args, "slots": {"assignment": {"method": "greedy", "params": {"exchange": True}}}})
+    assert not err and out["total_cost"] == 15

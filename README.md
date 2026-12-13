@@ -167,11 +167,18 @@ With a discrete tariff each link gets the cheapest line type that carries its fl
 sand-mcp run examples/book_table_5_4.yaml     # change `method: drop` to add or relaxation
 ```
 
-This is the book's Table 5.4 problem, and it reproduces the book's results: Drop 367 with concentrators 5 and 9, Add 374, and a Relaxation lower bound of 367, so Drop's solution is provably optimal. `add` needs a `center` and supports capacity (`capacity`, or `site_capacity` per site, plus `th_move` for moving terminals between concentrators); `drop` and `relaxation` are uncapacitated. The capacitated `add` follows the book's pseudocode, but I have not checked it against a worked example from the book.
+This is the book's Table 5.4 problem, and it reproduces the book's results: Drop 367 with concentrators 5 and 9, Add 374, and a Relaxation lower bound of 367, so Drop's solution is provably optimal. `add` needs a `center` and supports capacity (`capacity`, or `site_capacity` per site, plus `th_move` for moving terminals between concentrators); `drop` and `relaxation` are uncapacitated. The capacitated `add` reproduces the book's Figure 5.11 (capacity 3, cost 386), and `relaxation` matches every entry of the book's Table 5.9 trace.
 
 `examples/book_table_5_5.yaml` is the book's small rectangular example, with no center and only terminal-to-concentrator links; its relaxation bound is 21 and its solution costs 22.
 
 `examples/book_table_5_3.yaml` runs `terminal_clustering` with COM on the book's ten-terminal example.
+
+### Terminal assignment
+
+`terminal_assignment` connects each terminal to one of the given concentrators (nodes with `site_capacity` or `site_cost`) at least cost, within capacity. Give terminals a `weight` so that capacities bind; with weight 1, a capacity of 2 means two terminals. `examples/book_table_5_2.yaml` is the book's six-terminal example, with only terminal-to-concentrator costs: its least cost is 15.
+
+- `greedy` takes the terminal that would lose most if its nearest concentrator filled up (`alpha`, near 1, controls this) and works for any weights. It can fail when the capacity is very tight; `exchange: true` then swaps or moves terminals to improve the result.
+- `optimal` finds the least-cost assignment with the book's augmenting-path method (terminals of equal weight only).
 
 ## What is included
 
@@ -179,8 +186,10 @@ This is the book's Table 5.4 problem, and it reproduces the book's results: Drop
 |---|---|---|
 | `centralized_tree` | algorithm | Single-center tree design: a `tree` slot builds a capacitated spanning tree, then links are sized and costed |
 | `concentrator_location` | algorithm | Choose concentrator sites and assign terminals to them (`location` slot: `add`, `drop`, `relaxation`) |
+| `terminal_assignment` | algorithm | Connect each terminal to one of the given concentrators at least cost within their capacities (`assignment` slot: `greedy`, `optimal`) |
 | `terminal_clustering` | algorithm | Group terminals into weight-limited clusters (`clustering` slot: `com`) and name a head for each |
 | `tree_routing` | algorithm | Baseline design: a `backbone` slot builds a tree, a `routing` slot routes every demand over it, then links are sized and costed |
+| `greedy`, `optimal` | slot `assignment` | Terminal assignment. `greedy` handles any weights (tradeoff parameter `alpha`, optional pairwise `exchange`); `optimal` finds the least-cost assignment for terminals of equal weight by augmenting paths |
 | `add`, `drop` | slot `location` | Greedy concentrator location: start from the center and add concentrators, or start with all sites and drop them. `add` also handles concentrator capacity |
 | `relaxation` | slot `location` | Erlenkotter's relaxation: a lower bound on the best total cost, and a solution (Drop on the concentrators whose spare cost ran out) |
 | `com` | slot `clustering` | Center-of-mass clustering; `cost_rounding: trunc` reproduces the book's integer arithmetic |
@@ -213,7 +222,7 @@ Solutions (`Solution` in `sand_mcp.models`) hold `links` (child side `a`, parent
 
 ## Roadmap
 
-Terminal assignment (5.2), delay-based routing and capacity assignment, and mesh topology optimization. None of these exist yet.
+Delay-based routing and capacity assignment, and mesh topology optimization. None of these exist yet.
 
 ## Project layout
 

@@ -240,6 +240,7 @@ def relaxation(problem: Problem, edges=None, *,
     spare = dict(ccost)
     highest = 1
     bounds = [sum(row_val.values())]
+    trace = [(dict(row_val), dict(spare))]            # state before each level, then after it
     for lv in range(2, len(cols) + 1):
         if highest < lv - 1:
             break
@@ -258,11 +259,12 @@ def relaxation(problem: Problem, edges=None, *,
                 level[t] = lv
                 highest = lv
         bounds.append(sum(row_val.values()))
+        trace.append((dict(row_val), dict(spare)))
     lower_bound = sum(row_val.values())
     exhausted = [c for c in inst.sites if spare[c] <= 1e-9]
     selected, assoc = _drop(inst, exhausted or inst.sites)
     return LocationResult(selected, assoc, lower_bound,
-                          {"row_values": row_val, "spare": spare, "bounds_by_level": bounds,
+                          {"row_values": row_val, "spare": spare, "bounds_by_level": bounds, "trace": trace,
                            "zero_spare_sites": exhausted})
 
 

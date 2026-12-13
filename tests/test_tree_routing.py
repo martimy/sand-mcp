@@ -76,7 +76,7 @@ def test_discrete_tariff_picks_lines_and_reports_overload():
 
 # --------------------------------------------------------------------- discovery ----
 def test_registry_lists_algorithms_and_slot_methods():
-    assert registry.list_algorithms() == ["centralized_tree", "concentrator_location", "terminal_clustering", "tree_routing"]
+    assert registry.list_algorithms() == ["centralized_tree", "concentrator_location", "terminal_assignment", "terminal_clustering", "tree_routing"]
     assert all(registry.algorithm_descriptions().values())
     assert registry.list_slot_methods()["cmst"].keys() == {"esau_williams", "greedy", "sharma", "unified"}
     users = registry.slot_users()

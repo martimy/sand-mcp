@@ -281,3 +281,37 @@ def test_table_5_5_runs_from_its_example_files():
     assert s.metrics["lower_bound"] == 21 and s.total_cost == 22
     assert s.concentrators == ["c1", "c3"] and s.assignment == {"t1": "c3", "t2": "c1", "t3": "c1", "t4": "c3"}
     assert s.routes["t1->c3"] == ["t1", "c3"]                        # no center: routes end at the concentrator
+
+
+# ----------------------------------------------- checks against pages 227-243 of the book ----
+BOOK_59_SPARE = {   # Table 5.9, "Conclusion": the spare of each concentrator after levels 0..5
+    "0": [0, 0, 0, 0, 0, 0], "1": [36, 21, 2, 0, 0, 0], "2": [46, 31, 12, 10, 10, 10], "3": [109, 96, 51, 36, 21, 20],
+    "4": [67, 41, 41, 26, 15, 14], "5": [102, 88, 77, 9, 0, 0], "6": [122, 107, 98, 23, 14, 13],
+    "7": [116, 102, 82, 14, 6, 6], "8": [58, 45, 26, 19, 8, 7], "9": [46, 33, 14, 5, 0, 0], "10": [97, 84, 39, 24, 12, 11]}
+BOOK_59_ROWS = {    # Table 5.9: the row value of each terminal after levels 0..5 (terminal 1's row is not printed)
+    "2": [0, 15, 30, 30, 30, 30], "3": [0, 13, 38, 45, 46, 46], "4": [0, 26, 26, 33, 38, 38], "5": [0, 14, 24, 45, 48, 48],
+    "6": [0, 15, 24, 38, 43, 43], "7": [0, 14, 15, 48, 48, 48], "8": [0, 13, 26, 26, 26, 26], "9": [0, 13, 19, 19, 19, 19],
+    "10": [0, 13, 33, 41, 47, 48]}
+
+
+def test_relaxation_reproduces_every_entry_of_table_5_9(t54):
+    r = relaxation(t54, params=RelaxationParams(center="0"))
+    assert r.details["bounds_by_level"][:6] == [0, 151, 254, 346, 366, 367]            # the "Bound" row
+    assert r.details["bounds_by_level"][5:] == [367, 367]                              # nothing changes after level 5
+    trace = r.details["trace"]
+    for c, values in BOOK_59_SPARE.items():
+        assert [trace[lv][1][c] for lv in range(6)] == values
+    for t, values in BOOK_59_ROWS.items():
+        assert [trace[lv][0][t] for lv in range(6)] == values
+
+
+def test_capacitated_add_reproduces_figure_5_11(t54):
+    # same data, concentrators holding 3 terminals instead of 4 (unit weights): the book's cost is 386
+    for th_move in (0, 1, 5):                                  # the book does not give its penalty; small ones agree
+        r = add(t54, params=AddParams(center="0", capacity=3, th_move=th_move))
+        assert r.selected == ["5", "10", "1", "9"]                       # the order the book selects them in
+        assert r.assignment == {"1": "1", "2": "1", "3": "10", "4": "9", "5": "5", "6": "5", "7": "5",
+                                "8": "9", "9": "9", "10": "10"}          # terminals 4 and 8 moved to concentrator 9
+        assert total_cost(t54, r.selected, r.assignment) == 386
+    heavy = add(t54, params=AddParams(center="0", capacity=3, th_move=1000))
+    assert total_cost(t54, heavy.selected, heavy.assignment) > 386       # a large move penalty locks terminals in place
