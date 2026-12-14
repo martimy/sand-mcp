@@ -238,15 +238,18 @@ def compressed_graph(inst: _Inst, assoc: dict[str, str], load: dict[str, float],
 
 
 def _shortest_path(arcs: dict, nodes: list[str]):
-    """Bellman-Ford from 'S' (the compressed graph can contain negative arcs, but no negative cycles)."""
+    """Bellman-Ford from 'S' (the compressed graph can contain negative arcs, but no negative cycles).
+    Among equally cheap paths the one with fewer arcs, so fewer terminals are moved, wins."""
     dist = {n: INF for n in nodes}
+    hops = {n: 0 for n in nodes}
     pred: dict = {}
     dist["S"] = 0.0
     for _ in range(len(nodes)):
         changed = False
         for (a, b), (length, _, _) in arcs.items():
-            if dist[a] + length < dist[b] - EPS:
-                dist[b], pred[b] = dist[a] + length, a
+            d = dist[a] + length
+            if d < dist[b] - EPS or (abs(d - dist[b]) <= EPS and hops[a] + 1 < hops[b] and dist[a] < INF):
+                dist[b], hops[b], pred[b] = d, hops[a] + 1, a
                 changed = True
         if not changed:
             break

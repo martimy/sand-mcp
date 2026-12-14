@@ -180,12 +180,22 @@ This is the book's Table 5.4 problem, and it reproduces the book's results: Drop
 - `greedy` takes the terminal that would lose most if its nearest concentrator filled up (`alpha`, near 1, controls this) and works for any weights. It can fail when the capacity is very tight; `exchange: true` then swaps or moves terminals to improve the result.
 - `optimal` finds the least-cost assignment with the book's augmenting-path method (terminals of equal weight only).
 
+### Bin packing and loops
+
+`bin_packing` packs terminal weights onto lines of a fixed capacity, largest first. `examples/book_example_5_4.yaml` is the book's Example 5.4: First Fit needs three lines and Best Fit two, as in its Table 5.1.
+
+`loop_design` joins terminals into loops through the center (Clarke-Wright): every terminal starts on its own loop with two direct links, and loops merge at their end nodes while that saves money. The formula for the saving is garbled in the scan I worked from, so this is the standard Clarke-Wright saving, c_i0 + c_j0 - c_ij; check it against your copy of the book. Dual-homed loops (two centers) are not implemented. `examples/book_fig_5_1_loops.yaml` runs it on Figure 5.1's nodes.
+
+For the Unified-family tree methods (`prim`, `martin`, `vam`, `weight`, `hybrid`) the book gives the idea but no worked numbers. They are tested against independent implementations (Prim and Martin) and against the heap-based methods (Esau-Williams and Kruskal expressed as V functions), and on average they rank as the book says: Esau-Williams best, Prim's weakest. They re-evaluate every tradeoff after each merge, so they are slower than `unified` on large problems.
+
 ## What is included
 
 | Name | Kind | Description |
 |---|---|---|
 | `centralized_tree` | algorithm | Single-center tree design: a `tree` slot builds a capacitated spanning tree, then links are sized and costed |
 | `concentrator_location` | algorithm | Choose concentrator sites and assign terminals to them (`location` slot: `add`, `drop`, `relaxation`) |
+| `bin_packing` | algorithm | Pack terminal weights onto as few lines of a given capacity as possible (`packing` slot: `first_fit`, `best_fit`, `worst_fit`) |
+| `loop_design` | algorithm | Connect terminals to the center on loops instead of a tree (`loops` slot: `clarke_wright`) |
 | `terminal_assignment` | algorithm | Connect each terminal to one of the given concentrators at least cost within their capacities (`assignment` slot: `greedy`, `optimal`) |
 | `terminal_clustering` | algorithm | Group terminals into weight-limited clusters (`clustering` slot: `com`) and name a head for each |
 | `tree_routing` | algorithm | Baseline design: a `backbone` slot builds a tree, a `routing` slot routes every demand over it, then links are sized and costed |
@@ -197,6 +207,12 @@ This is the book's Table 5.4 problem, and it reproduces the book's results: Drop
 | `greedy` | slot `cmst` | Greedy CMST: Kruskal's algorithm with a limit on branch weight |
 | `unified` | slot `cmst` | Unified algorithm; `vfunction` is `esau_williams` (default) or `kruskal` |
 | `sharma` | slot `cmst` | Sharma's angular sweep followed by an MST per sector; `direction`, `iterate_starts` |
+| `hybrid` | slot `cmst` | The Unified algorithm with V = `center_factor` x (distance to the center) + `weight_factor` x (component weight): Kruskal is (0, 0), Esau-Williams (1, 0), "twice the cost from the center" (2, 0) |
+| `prim`, `martin` | slot `cmst` | Prim's algorithm grown from the center, and Martin's reverse Prim (grow a line from the farthest node until it attaches to the center) |
+| `vam` | slot `cmst` | Vogel's approximation on feasible neighbors: V is the gap between a component's nearest and second-nearest feasible links |
+| `weight` | slot `cmst` | V proportional to the component's weight (`scale` converts weight to cost units) |
+| `first_fit`, `best_fit`, `worst_fit` | slot `packing` | Bin packing, largest first (`decreasing: false` packs in node order) |
+| `clarke_wright` | slot `loops` | Loops through the center by the Clarke-Wright savings rule; `max_nodes`, and `tsp: none, two_opt or exact` to reorder each loop |
 | `mst` | slot `backbone` | Minimum spanning tree: `kruskal`, `prim`, `boruvka` |
 | `shortest_path` | slot `routing` | Routes each demand: `dijkstra`, `bellman_ford`, `floyd_warshall` |
 | `components`, `max_flow`, `min_cost_flow` | library functions | Connected components and single-commodity flows |

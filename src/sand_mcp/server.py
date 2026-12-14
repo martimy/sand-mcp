@@ -145,6 +145,9 @@ def get_input_formats() -> dict[str, object]:
             "terminal_assignment: the concentrators are the nodes with site_capacity (or site_cost) set; give terminals a "
             "weight (for example 1 when a concentrator holds a number of terminals) so capacities bind. Methods: greedy "
             "(any weights; alpha, exchange) and optimal (equal weights, provably least cost).",
+            "bin_packing: packs terminal weights onto lines of params.capacity (first_fit, best_fit, worst_fit); "
+            "loop_design: Clarke-Wright loops through params.center (slots.loops.params: max_nodes, tsp none|two_opt|exact).",
+            "cmst methods for centralized_tree: esau_williams, greedy, unified, sharma, hybrid, prim, martin, vam, weight.",
             "terminal_clustering needs x,y; choose slots.clustering.method 'com' and give n_clusters, weight_limit, "
             "cost_factor (cost_rounding 'trunc' reproduces the book's integer arithmetic).",
             "tariff is optional: concentrator_location and terminal_clustering do not use one.",

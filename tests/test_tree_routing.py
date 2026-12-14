@@ -76,9 +76,9 @@ def test_discrete_tariff_picks_lines_and_reports_overload():
 
 # --------------------------------------------------------------------- discovery ----
 def test_registry_lists_algorithms_and_slot_methods():
-    assert registry.list_algorithms() == ["centralized_tree", "concentrator_location", "terminal_assignment", "terminal_clustering", "tree_routing"]
+    assert registry.list_algorithms() == ["bin_packing", "centralized_tree", "concentrator_location", "loop_design", "terminal_assignment", "terminal_clustering", "tree_routing"]
     assert all(registry.algorithm_descriptions().values())
-    assert registry.list_slot_methods()["cmst"].keys() == {"esau_williams", "greedy", "sharma", "unified"}
+    assert registry.list_slot_methods()["cmst"].keys() == {"esau_williams", "greedy", "unified", "sharma", "hybrid", "prim", "martin", "vam", "weight"}
     users = registry.slot_users()
     assert users["cmst"] == ["centralized_tree.tree"]
     assert users["backbone"] == ["tree_routing.backbone"] and users["routing"] == ["tree_routing.routing"]
@@ -94,7 +94,7 @@ def test_cli_list_and_describe(capsys):
     assert main(["list"]) == 0
     out = capsys.readouterr().out
     assert "centralized_tree" in out and "tree_routing" in out
-    assert "backbone: mst" in out and "cmst: esau_williams, greedy, sharma, unified" in out
+    assert "backbone: mst" in out and "cmst: esau_williams, greedy, hybrid, martin, prim, sharma, unified, vam, weight" in out
     assert "tree_routing.routing" in out
     assert main(["describe", "cmst/sharma"]) == 0
     assert json.loads(capsys.readouterr().out)["method"] == "sharma"

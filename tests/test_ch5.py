@@ -174,7 +174,7 @@ def test_new_methods_validate_inputs(small):
 def test_all_cmst_methods_are_registered_and_selectable_from_centralized_tree():
     from pathlib import Path
     from sand_mcp.config import load_config
-    assert set(registry._SLOT_IMPLS["cmst"]) == {"esau_williams", "greedy", "unified", "sharma"}
+    assert set(registry._SLOT_IMPLS["cmst"]) == {"esau_williams", "greedy", "unified", "sharma", "hybrid", "prim", "martin", "vam", "weight"}
     cfg, base = load_config(Path(__file__).parent.parent / "examples" / "centralized.yaml")
     problem = cfg.problem.build(base)
     for method in registry._SLOT_IMPLS["cmst"]:

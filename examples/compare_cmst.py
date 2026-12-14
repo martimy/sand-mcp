@@ -15,6 +15,10 @@ METHODS = [
     ("esau_williams", {}),
     ("unified", {"vfunction": "kruskal"}),
     ("sharma", {}),
+    ("prim", {}),
+    ("martin", {}),
+    ("vam", {}),
+    ("hybrid", {"center_factor": 2.0}),
     ("sharma", {"direction": "both", "iterate_starts": True}),
 ]
 
