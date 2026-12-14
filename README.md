@@ -1,6 +1,8 @@
+<!-- mcp-name: io.github.martimy/sand-mcp -->
+
 # sand-mcp
 
-Telecommunications network design algorithms, driven by YAML configuration files, as a Python library, a command-line tool, and an MCP server that lets AI assistants discover and run them. The algorithms follow Aaron Kershenbaum's *Telecommunications Network Design Algorithms*.
+Telecommunications network design algorithms, driven by YAML configuration files, as a Python library, a command-line tool, and an MCP server that lets AI assistants discover and run them. 
 
 **Status: alpha.** The interfaces may still change.
 
@@ -249,14 +251,16 @@ tests/          pytest suite
 docs/           images used by this README
 ```
 
+## Acknowledgement
+
+The algorithms follow Aaron Kershenbaum's *Telecommunications Network Design Algorithms*. This is an independent implementation and is not affiliated with the author or publisher.
+
 ## References
 
 Kershenbaum, A. *Telecommunications Network Design Algorithms*. McGraw-Hill, 1993.
 
-This is an independent implementation and is not affiliated with the author or publisher.
 
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
 
-<!-- mcp-name: io.github.martimy/sand-mcp -->
