@@ -2,12 +2,11 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.martimy/sand-mcp",
   "description": "An MCP server assisting in designing network topologies using standard algorithms.",
-  "status": "active",
+  "version": "0.3.0",
   "repository": {
     "url": "https://github.com/martimy/sand-mcp",
     "source": "github"
   },
-  "version": "0.3.0",
   "packages": [
     {
       "registryType": "pypi",
