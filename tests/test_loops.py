@@ -1,4 +1,4 @@
-"""5.1.6: loops by the Clarke-Wright algorithm, with optional TSP improvement."""
+"""Loop design by Clarke-Wright, with optional TSP improvement."""
 import itertools
 import random
 from pathlib import Path

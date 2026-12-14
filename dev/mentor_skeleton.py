@@ -1,6 +1,6 @@
 """MENTOR skeleton: declares params and slots only; the body is the next step.
 
-backbone/mst and routing/shortest_path are real (see ch4.py); the rest are stubs.
+backbone/mst and routing/shortest_path are real (see graph.py); the rest are stubs.
 """
 
 from pydantic import BaseModel, ConfigDict, Field

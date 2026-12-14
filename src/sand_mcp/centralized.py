@@ -9,7 +9,7 @@ from __future__ import annotations
 import networkx as nx
 from pydantic import BaseModel, ConfigDict, Field
 
-from .ch4 import route_key
+from .graph import route_key
 from .models import DiscreteTariff, Link, Problem, Solution
 from .registry import SlotDecl, algorithm
 

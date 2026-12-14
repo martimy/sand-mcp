@@ -77,7 +77,7 @@ A minimal library call:
 
 ```python
 import sand_mcp  # imports the bundled modules, which registers algorithms and slots
-from sand_mcp.ch4 import mst
+from sand_mcp.graph import mst
 from sand_mcp.models import Node, Problem, LinearTariff
 
 problem = Problem(
@@ -113,8 +113,8 @@ src/sand_mcp/
   models.py        domain models and validation
   registry.py      algorithm/slot registration, resolution, descriptions
   config.py        YAML/CSV loading and the ProblemSpec -> Problem pipeline
-  ch4.py           graph algorithms: MST, shortest paths, flows, components
-  ch5.py           capacitated tree methods (Esau-Williams, greedy, unified, Sharma)
+  graph.py         graph algorithms: MST, shortest paths, flows, components
+  cmst.py          capacitated tree methods (Esau-Williams, greedy, unified, Sharma)
   variants.py      Unified-family variants (prim, martin, vam, weight, hybrid)
   centralized.py   centralized_tree top-level algorithm
   tree_routing.py  tree_routing top-level algorithm

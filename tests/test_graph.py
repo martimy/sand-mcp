@@ -3,7 +3,7 @@ import math
 import pytest
 
 from sand_mcp import registry
-from sand_mcp.ch4 import (
+from sand_mcp.graph import (
     MstParams,
     NoRouteError,
     ShortestPathParams,

@@ -1,4 +1,4 @@
-"""Kershenbaum Ch. 4 graph algorithms, wrapped around networkx.
+"""Graph algorithms (MST, shortest paths, flows, components), wrapped around networkx.
 
 Signature convention (every function here, and every slot implementation):
 

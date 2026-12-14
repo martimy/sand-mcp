@@ -45,7 +45,7 @@ registration imports:
 
 ```python
 # src/sand_mcp/__init__.py
-from . import assignment, binpack, centralized, ch4, ch5, cutting, location, loops, tree_routing, variants
+from . import assignment, binpack, centralized, cmst, cutting, graph, location, loops, tree_routing, variants
 ```
 
 Without that import, direct imports still work but the CLI and MCP server will not list the
@@ -159,7 +159,7 @@ What the registry does for you:
 
 ```python
 # src/sand_mcp/__init__.py
-from . import assignment, binpack, centralized, ch4, ch5, location, loops, star, tree_routing, variants
+from . import assignment, binpack, centralized, cmst, graph, location, loops, star, tree_routing, variants
 ```
 
 ### 3. Add a YAML example and a test
@@ -448,7 +448,7 @@ Examples are the project's acceptance tests and its best documentation.
    ```
 
 5. Add a regression test. Prefer asserting the book's published numbers, a link-by-link
-   order, or an independently computed value. See `tests/test_book_example.py` and
+   order, or an independently computed value. See `tests/test_explicit_costs.py` and
    `tests/test_example.py` for patterns; use `Path(__file__).parent.parent / "examples"` so
    tests do not depend on the working directory.
 6. Add the example to [examples.md](examples.md).

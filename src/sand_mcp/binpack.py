@@ -1,4 +1,4 @@
-"""Kershenbaum 5.1.7: bin packing, to pack the terminals of one city onto as few multipoint lines as possible.
+"""Bin packing: pack the terminals of one city onto as few multipoint lines as possible.
 
 Objects (the terminals' weights) go into bins (lines) of a fixed capacity. Each method puts the objects, largest
 first, into a bin chosen by its rule, opening a new bin when none fits:

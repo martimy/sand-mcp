@@ -1,6 +1,6 @@
-"""Kershenbaum Ch. 5 centralized network design: capacitated trees.
+"""Capacitated minimum spanning tree (CMST) methods for centralized network design.
 
-Same signature convention as ch4.py:  fn(problem, edges=None, *, params=None)
+Same signature convention as graph.py:  fn(problem, edges=None, *, params=None)
 Returns a sorted list of undirected edges forming a spanning tree rooted at
 params.center, where every branch hanging off the center carries at most
 params.capacity of node weight.
@@ -14,7 +14,7 @@ from typing import Literal
 import networkx as nx
 from pydantic import BaseModel, ConfigDict, Field
 
-from .ch4 import Edge, edge_key
+from .graph import Edge, edge_key
 from .models import Problem
 from .registry import slot_impl
 

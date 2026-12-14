@@ -1,4 +1,4 @@
-"""Kershenbaum 5.1.6: loop topologies, by the Clarke-Wright algorithm.
+"""Loop topologies through the center, by the Clarke-Wright algorithm.
 
 Every terminal starts on its own loop with two direct links to the center. Loops merge at their end nodes whenever
 that saves money: joining end nodes i and j drops their two center links and adds the link (i, j), a tradeoff of
@@ -17,7 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .ch4 import route_key
+from .graph import route_key
 from .models import Link, Problem, Solution
 from .registry import SlotDecl, algorithm, slot_impl
 

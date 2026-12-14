@@ -1,4 +1,4 @@
-"""Kershenbaum 5.1.5: the other members of the Unified family of capacitated-tree heuristics.
+"""The other members of the Unified family of capacitated-tree heuristics.
 
 The Unified algorithm repeatedly takes the link (i, j) with the smallest tradeoff  cost(i, j) - V(component of i)
 that joins two components that may be merged (weight limit; at most one of them connected to the center). Each
@@ -21,8 +21,8 @@ import math
 
 from pydantic import Field
 
-from .ch4 import Edge, edge_key
-from .ch5 import CmstParams, _Lines, _not_connected, _prepare
+from .graph import Edge, edge_key
+from .cmst import CmstParams, _Lines, _not_connected, _prepare
 from .models import Problem
 from .registry import slot_impl
 

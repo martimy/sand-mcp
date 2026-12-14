@@ -4,8 +4,8 @@ import networkx as nx
 import pytest
 
 from sand_mcp import registry
-from sand_mcp.ch4 import mst
-from sand_mcp.ch5 import (CmstParams, EsauWilliamsParams, SharmaParams, UnifiedParams,
+from sand_mcp.graph import mst
+from sand_mcp.cmst import (CmstParams, EsauWilliamsParams, SharmaParams, UnifiedParams,
                           esau_williams, greedy, sharma, unified)
 from sand_mcp.models import LinearTariff, Node, Problem
 

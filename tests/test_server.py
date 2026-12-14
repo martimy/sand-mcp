@@ -88,7 +88,7 @@ def test_run_tree_routing_from_inline_data():
     assert err and "max_hops=2" in msg
 
 
-def test_book_example_with_explicit_costs_via_config_file():
+def test_explicit_costs_via_config_file():
     err, out = call("run_config_file", {"config_path": str(EX / "centralized_tree_explicit_costs.yaml")})
     assert not err and out["total_cost"] == 35
 

@@ -10,7 +10,7 @@ pip install -e ".[dev,plot]"
 pytest                       # whole suite
 pytest -q                    # quiet
 pytest -x                    # stop at the first failure
-pytest tests/test_ch5.py     # one file
+pytest tests/test_cmst.py    # one file
 pytest -k sharma             # tests whose name matches
 pytest --lf                  # rerun the last failures
 pytest -vv                   # verbose, with test ids
@@ -19,20 +19,20 @@ pytest -vv                   # verbose, with test ids
 The `plot` extra is only needed by `examples/run_ew.py`. The test suite does not need
 matplotlib: `run_ew.py` imports it lazily and skips plotting when it is missing.
 
-Most tests are fast. The slowest are the property-style loops in `test_ch5.py`,
+Most tests are fast. The slowest are the property-style loops in `test_cmst.py`,
 `test_variants.py` and `test_location.py`, and the end-to-end stdio server test.
 
 ## What each file covers
 
 | File | Focus |
 |---|---|
-| `test_ch4.py` | MST algorithms agree, shortest paths agree, components, max/min-cost flow, slot registration. |
-| `test_ch5.py` | CMST methods: hand-checked trees, capacity constraints, restricted edges, cross-method equivalence, randomized validity, registration. |
+| `test_graph.py` | MST algorithms agree, shortest paths agree, components, max/min-cost flow, slot registration. |
+| `test_cmst.py` | CMST methods: hand-checked trees, capacity constraints, restricted edges, cross-method equivalence, randomized validity, registration. |
 | `test_variants.py` | Unified-family variants against independent implementations, book claims on average, Figure 5.1, partial tables, bin packing and Example 5.6. |
 | `test_location.py` | Add/Drop/Relaxation against Tables 5.4–5.9 and Figure 5.11, COM clustering, capacities, validation, registration. |
 | `test_assignment.py` | Compressed graph (Figure 5.8a), Table 5.2, optimal vs. min-cost-flow reference, greedy/exchange properties, weights, partial tables. |
 | `test_loops.py` | Clarke-Wright partition/limits, TSP improvement vs. brute force, solution consistency, example file. |
-| `test_book_example.py` | Explicit costs (Figures 5.1, Examples 5.2/5.3), no-coordinate operation, partial networks, book link order. |
+| `test_explicit_costs.py` | Explicit costs (Figures 5.1, Examples 5.2/5.3), no-coordinate operation, partial networks, book link order. |
 | `test_centralized.py` | End-to-end centralized tree, flow/route consistency, inherited-param conflict, tariff selection, CLI. |
 | `test_tree_routing.py` | Routing metrics, alternatives, `max_hops`, tariffs, registry/CLI discovery, version flag. |
 | `test_config.py` | YAML loading, `run_file`, unknown names, bad params, JSON-ready `describe`. |
@@ -238,7 +238,7 @@ complicating an existing one.
 1. Reproduce with the smallest `Problem` or YAML that shows the bug.
 2. Assert the **correct** behaviour, not the current wrong one. If the expected value comes
    from the book, cite the page/example in a comment.
-3. Put the test next to the related file (`test_ch5.py` for CMST, `test_location.py` for
+3. Put the test next to the related file (`test_cmst.py` for CMST, `test_location.py` for
    location, and so on).
 4. Run the single test with `pytest path::name -q`.
 5. Run the whole suite; a fix in a shared helper often changes several methods.

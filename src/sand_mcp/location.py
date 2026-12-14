@@ -1,4 +1,4 @@
-"""Kershenbaum 5.3: concentrator location (Add, Drop, Relaxation) and terminal clustering (COM).
+"""Concentrator location (Add, Drop, Relaxation) and terminal clustering (COM).
 
 Problem roles (all on Problem.nodes):
   terminal    nodes with terminal=True (the default), except the center, need service
@@ -20,7 +20,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .ch4 import route_key
+from .graph import route_key
 from .models import Link, Problem, Solution
 from .registry import SlotDecl, algorithm, slot_impl
 

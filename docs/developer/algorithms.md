@@ -418,7 +418,7 @@ Params: `LoopParams`:
 
 ## Library-only graph functions
 
-`ch4.py` also provides functions that are not registered as slots:
+`graph.py` also provides functions that are not registered as slots:
 
 ```python
 components(problem, edges=None, *, params=None) -> list[list[str]]

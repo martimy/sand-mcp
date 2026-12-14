@@ -1,4 +1,4 @@
-from sand_mcp.ch4 import mst, shortest_path
+from sand_mcp.graph import mst, shortest_path
 from sand_mcp.models import Problem, Node, Demand, LinearTariff
 
 p = Problem(

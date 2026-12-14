@@ -21,7 +21,7 @@ on. Read [README.md](README.md) first if you have not seen the mental model.
                                     │
                     ┌───────────────▼──────────────────────────┐
    algorithms       │  centralized, tree_routing, location,     │
-                    │  assignment, binpack, loops, ch5, ch4     │
+                    │  assignment, binpack, cmst, graph, loops │
                     └───────────────┬──────────────────────────┘
                                     │
                     ┌───────────────▼──────────────────────────┐
@@ -61,13 +61,13 @@ _SLOT_IMPLS: dict[str, dict[str, SlotImpl]]   # kind -> method name -> impl
 `src/sand_mcp/__init__.py` imports every module that registers something:
 
 ```python
-from . import assignment, binpack, centralized, ch4, ch5, location, loops, tree_routing, variants
+from . import assignment, binpack, centralized, cmst, graph, location, loops, tree_routing, variants
 ```
 
 Consequences to keep in mind:
 
 - **Import `sand_mcp` before using registry calls.** Importing a submodule directly also
-  runs the package `__init__`, so `from sand_mcp.ch5 import greedy` registers everything.
+  runs the package `__init__`, so `from sand_mcp.cmst import greedy` registers everything.
 - **Registration is global and last-wins.** Registering the same algorithm name or the same
   `(kind, method)` pair twice silently replaces the earlier one. Names are not namespaced by
   module. Be careful when adding a method: `greedy` exists under both `cmst` and `assignment`
@@ -244,7 +244,7 @@ fn(problem: Problem,
 - `params` is keyword-only and is injected by `BoundSlot`. A direct caller may omit it and
   the method should use defaults when sensible, or raise a clear error when the params are
   truly required.
-- Extra keyword-only inputs are allowed by the convention, but only `ch4` currently uses
+- Extra keyword-only inputs are allowed by the convention, but only `graph` currently uses
   them (`max_flow` needs `capacity`, `source`, `sink`; `min_cost_flow` needs `capacity`,
   `supply`).
 
@@ -276,7 +276,7 @@ Algorithms that enumerate pairs themselves should use one of:
 
 - `problem.linked(a, b)` before adding an edge;
 - `problem.linked_pairs()` as the candidate set;
-- the `_allowed()` / `_prepare()` helpers in `ch5.py`, which intersect a caller-supplied
+- the `_allowed()` / `_prepare()` helpers in `cmst.py`, which intersect a caller-supplied
   edge list with the available pairs.
 
 Do not assume `distance` is finite. `math.inf` is a valid signal meaning "no link".

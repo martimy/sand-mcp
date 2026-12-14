@@ -1,4 +1,4 @@
-"""Section 5.3 of the book: COM, Add, Drop, Relaxation, using its worked examples, plus property tests."""
+"""Concentrator location (COM, Add, Drop, Relaxation) using worked examples, plus property tests."""
 import itertools
 import math
 import random

@@ -1,4 +1,4 @@
-"""Kershenbaum 5.2: terminal assignment (greedy with tradeoffs, pairwise exchanges, optimal augmenting paths).
+"""Terminal assignment (greedy with tradeoffs, pairwise exchanges, optimal augmenting paths).
 
 Given the concentrators, connect every terminal to one of them at least total connection cost without
 overloading any concentrator: minimize sum c_ij x_ij, each terminal on one concentrator, the weights on a

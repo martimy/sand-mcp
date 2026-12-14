@@ -1,4 +1,4 @@
-"""Section 5.2 of the book: terminal assignment (greedy, exchanges, optimal augmenting paths)."""
+"""Terminal assignment: greedy, exchanges, and optimal augmenting paths."""
 import itertools
 import random
 from pathlib import Path

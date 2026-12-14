@@ -1,4 +1,4 @@
-"""Figure 5.1 of the book (explicit link costs) and the explicit-cost feature itself."""
+"""Explicit link costs and the six-node capacitated-tree example that uses them."""
 
 import itertools
 import math
@@ -8,7 +8,7 @@ import networkx as nx
 import pytest
 
 from sand_mcp import registry
-from sand_mcp.ch5 import (
+from sand_mcp.cmst import (
     CmstParams,
     EsauWilliamsParams,
     SharmaParams,
@@ -162,8 +162,8 @@ def test_sharma_needs_coordinates():
 
 # ------------------------------------------------------------ partial cost tables ----
 from sand_mcp import registry as _registry
-from sand_mcp.ch4 import mst, shortest_path
-from sand_mcp.ch5 import UnifiedParams, unified
+from sand_mcp.graph import mst, shortest_path
+from sand_mcp.cmst import UnifiedParams, unified
 from sand_mcp.models import Demand
 
 
@@ -202,13 +202,13 @@ def test_capacitated_trees_stay_on_existing_links():
         p.model_copy(update={"tariff": TARIFF}))
     assert "star_cost" not in sol.metrics                            # A has no direct link to C, so no star to compare
     with pytest.raises(ValueError, match="center"):
-        from sand_mcp.ch5 import esau_williams
+        from sand_mcp.cmst import esau_williams
         esau_williams(p, params=EsauWilliamsParams(center="A", capacity=3))   # EW starts from a star it cannot build
 
 
 def test_random_partial_networks_only_ever_use_existing_links():
     import random
-    from sand_mcp.ch5 import CmstParams, SharmaParams, greedy, sharma
+    from sand_mcp.cmst import CmstParams, SharmaParams, greedy, sharma
     rng = random.Random(4)
     ok = 0
     for _ in range(60):
@@ -242,7 +242,7 @@ def edges_of(*pairs):
 
 
 def test_example_5_2_greedy_cmst_in_the_books_order(prob):
-    from sand_mcp.ch5 import CmstParams, _greedy_links
+    from sand_mcp.cmst import CmstParams, _greedy_links
     # "selects links (1,3), (1,2), and (0,1) ... completed with links (4,5) and (4,0). The total cost is 41"
     order = _greedy_links(prob, None, CmstParams(center="0", capacity=3))
     assert order == edges_of(("1", "3"), ("1", "2"), ("0", "1"), ("4", "5"), ("0", "4"))
@@ -252,7 +252,7 @@ def test_example_5_2_greedy_cmst_in_the_books_order(prob):
 
 
 def test_example_5_3_esau_williams_steps_and_optimality(prob):
-    from sand_mcp.ch5 import UnifiedParams, _unified_links
+    from sand_mcp.cmst import UnifiedParams, _unified_links
     d, center = prob.distance, "0"
     # the tradeoffs of each node's nearest neighbor, as printed: 5-7, 6-8, 5-11, 7-14, 8-17
     nearest = {n: min(d(n, m) for m in "12345" if m != n) for n in "12345"}

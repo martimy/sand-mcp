@@ -1,7 +1,7 @@
 """Baseline algorithm: a spanning-tree backbone with every demand routed over it."""
 from __future__ import annotations
 
-from .ch4 import edge_key, route_key
+from .graph import edge_key, route_key
 from .models import Link, Problem, Solution
 from .registry import NoParams, SlotDecl, algorithm
 

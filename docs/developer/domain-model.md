@@ -156,7 +156,7 @@ A pair that is not listed has no link. `distance` returns `math.inf` for it; the
 helpers skip it or raise depending on whether the caller passed an edge restriction.
 
 This is why several algorithms check `problem.linked(...)` before adding an edge, and why
-`ch5._allowed` intersects a caller's edge list with `linked_pairs()`. `esau_williams` is the
+`cmst._allowed` intersects a caller's edge list with `linked_pairs()`. `esau_williams` is the
 one `cmst` method that requires a center link to every node, because it starts from a star.
 
 ## Outputs
@@ -210,7 +210,7 @@ Rules:
 
 - `slots_used` is written by `Plan.run` after the algorithm returns.
 - `metrics` values are floats. Keep names consistent when the meaning matches.
-- `routes` keys use `ch4.route_key(src, dst)` → `"src->dst"`.
+- `routes` keys use `graph.route_key(src, dst)` → `"src->dst"`.
 - `assignment` and `concentrators` are only populated by location, clustering, assignment,
   packing and loop algorithms.
 

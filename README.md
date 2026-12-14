@@ -225,7 +225,7 @@ All of these share one signature, `fn(problem, edges=None, *, params=None, **inp
 
 ```python
 from sand_mcp.models import Problem, Node, Demand, LinearTariff
-from sand_mcp.ch4 import mst, shortest_path
+from sand_mcp.graph import mst, shortest_path
 
 problem = Problem(
     nodes=[Node(id="A", x=0, y=0), Node(id="B", x=10, y=0), Node(id="C", x=10, y=8)],
@@ -245,7 +245,7 @@ Delay-based routing and capacity assignment, and mesh topology optimization. Non
 ## Project layout
 
 ```
-src/sand_mcp/   package: models, registry, config, ch4 (graph algorithms), ch5 (centralized design), location (concentrator location, clustering), centralized, tree_routing, server, CLI
+src/sand_mcp/   package: models, registry, config, graph (graph algorithms), cmst (capacitated trees), location (concentrator location, clustering), centralized, tree_routing, server, CLI
 examples/       runnable configurations and data
 tests/          pytest suite
 docs/           images used by this README

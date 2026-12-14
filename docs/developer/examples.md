@@ -212,7 +212,7 @@ installed package.
 4. Use `output: {path: out/<name>.json}`.
 5. Run it with `-o /tmp/...` to get the real numbers, then update the comment.
 6. Add a test:
-   - exact cost or link order in `tests/test_book_example.py` for book examples;
+   - exact cost or link order in `tests/test_explicit_costs.py` for book examples;
    - end-to-end validity in `tests/test_example.py` for a general example.
 7. Add a row to the catalog above.
 

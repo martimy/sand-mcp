@@ -1,4 +1,4 @@
-"""5.1.5: the V-function family (Prim, Martin, VAM, weight-based, hybrids), 5.1.7 bin packing, and Example 5.6."""
+"""Unified-family tree variants, bin packing, and augmenting-path assignment checks."""
 import random
 import statistics
 
@@ -8,7 +8,7 @@ import pytest
 from sand_mcp import registry
 from sand_mcp.assignment import OptimalParams, _instance, _shortest_path, compressed_graph
 from sand_mcp.binpack import PackParams, best_fit, first_fit, worst_fit
-from sand_mcp.ch5 import CmstParams, EsauWilliamsParams, UnifiedParams, esau_williams, greedy, unified
+from sand_mcp.cmst import CmstParams, EsauWilliamsParams, UnifiedParams, esau_williams, greedy, unified
 from sand_mcp.config import run_file
 from sand_mcp.models import Node, PairCost, Problem
 from sand_mcp.variants import HybridParams, WeightParams, hybrid, martin, prim, vam, weight
