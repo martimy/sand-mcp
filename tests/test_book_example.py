@@ -19,7 +19,7 @@ from sand_mcp.ch5 import (
 from sand_mcp.config import load_config
 from sand_mcp.models import CapacityOption, DiscreteTariff, Node, PairCost, Problem
 
-FIG = Path(__file__).parent.parent / "examples" / "book_fig_5_1.yaml"
+FIG = Path(__file__).parent.parent / "examples" / "centralized_tree_explicit_costs.yaml"
 TARIFF = DiscreteTariff(options=[CapacityOption(capacity=3, cost_per_distance=1)])
 
 

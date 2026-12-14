@@ -89,7 +89,7 @@ def test_run_tree_routing_from_inline_data():
 
 
 def test_book_example_with_explicit_costs_via_config_file():
-    err, out = call("run_config_file", {"config_path": str(EX / "book_fig_5_1.yaml")})
+    err, out = call("run_config_file", {"config_path": str(EX / "centralized_tree_explicit_costs.yaml")})
     assert not err and out["total_cost"] == 35
 
 
@@ -111,10 +111,10 @@ def test_validate_inputs_reports_problems_in_plain_words():
 
 
 def test_save_to_and_the_root_restriction(tmp_path, monkeypatch):
-    for f in ("book_fig_5_1.yaml", "book_fig_5_1_nodes.csv", "book_fig_5_1_costs.csv"):
+    for f in ("centralized_tree_explicit_costs.yaml", "six_node_network_nodes.csv", "six_node_network_costs.csv"):
         shutil.copy(EX / f, tmp_path / f)
     monkeypatch.setenv("SAND_MCP_ROOT", str(tmp_path))
-    cfg = str(tmp_path / "book_fig_5_1.yaml")
+    cfg = str(tmp_path / "centralized_tree_explicit_costs.yaml")
     err, out = call("run_config_file", {"config_path": cfg, "save_to": "out/sol.json"})
     assert not err and json.loads(Path(out["saved_to"]).read_text())["total_cost"] == 35
     assert Path(out["saved_to"]).is_relative_to(tmp_path)
@@ -135,7 +135,7 @@ def test_real_stdio_server_via_the_cli_entry_point():
 
 
 def test_location_problem_from_csv_with_explicit_costs():
-    problem = {"nodes": "book_table_5_4_nodes.csv", "link_costs": "book_table_5_4_costs.csv",
+    problem = {"nodes": "concentrator_location_nodes.csv", "link_costs": "concentrator_location_costs.csv",
                "distance_metric": "explicit"}
     args = {"algorithm": "concentrator_location", "base_dir": str(EX), "problem": problem,
             "params": {"center": "0"}, "slots": {"location": {"method": "drop"}}}
@@ -146,7 +146,7 @@ def test_location_problem_from_csv_with_explicit_costs():
     err, msg = call("run_algorithm", {**args, "params": {}, "slots": {"location": {"method": "add"}}})
     assert err and "needs a center" in msg                       # the message says what to fix
     err, out = call("run_algorithm", {"algorithm": "terminal_clustering", "base_dir": str(EX),
-                                      "problem": {"nodes": "book_table_5_3_nodes.csv"},
+                                      "problem": {"nodes": "terminal_clustering_nodes.csv"},
                                       "slots": {"clustering": {"method": "com", "params": {
                                           "n_clusters": 3, "weight_limit": 4, "cost_factor": 0.5,
                                           "cost_rounding": "trunc"}}}})
@@ -154,7 +154,7 @@ def test_location_problem_from_csv_with_explicit_costs():
 
 
 def test_terminal_assignment_through_the_server():
-    problem = {"nodes": "book_table_5_2_nodes.csv", "link_costs": "book_table_5_2_costs.csv", "distance_metric": "explicit"}
+    problem = {"nodes": "terminal_assignment_nodes.csv", "link_costs": "terminal_assignment_costs.csv", "distance_metric": "explicit"}
     args = {"algorithm": "terminal_assignment", "base_dir": str(EX), "problem": problem}
     err, out = call("run_algorithm", {**args, "slots": {"assignment": {"method": "optimal"}}})
     assert not err and out["total_cost"] == 15 and out["metrics"]["max_load"] == 2
@@ -164,8 +164,8 @@ def test_terminal_assignment_through_the_server():
 
 def test_bin_packing_and_loops_through_the_server():
     err, out = call("run_algorithm", {"algorithm": "bin_packing", "base_dir": str(EX), "params": {"capacity": 20},
-                                      "problem": {"nodes": "book_example_5_4_nodes.csv", "distance_metric": "explicit"},
+                                      "problem": {"nodes": "bin_packing_nodes.csv", "distance_metric": "explicit"},
                                       "slots": {"packing": {"method": "first_fit"}}})
     assert not err and out["metrics"]["lines"] == 3
-    err, out = call("run_config_file", {"config_path": str(EX / "book_fig_5_1_loops.yaml")})
+    err, out = call("run_config_file", {"config_path": str(EX / "loop_design_explicit_costs.yaml")})
     assert not err and out["algorithm"] == "loop_design" and out["metrics"]["loops"] >= 1

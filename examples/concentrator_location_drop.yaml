@@ -2,11 +2,11 @@
 # Costs are given directly; a concentrator's cost is the cost of its line to the center.
 # Results in the book (no capacity limit): Drop 367 (concentrators 5 and 9), Add 374, Relaxation lower bound 367.
 problem:
-  nodes: book_table_5_4_nodes.csv
-  link_costs: book_table_5_4_costs.csv
+  nodes: concentrator_location_nodes.csv
+  link_costs: concentrator_location_costs.csv
   distance_metric: explicit
 algorithm: concentrator_location
 params: {center: "0"}
 slots:
   location: {method: drop}          # or add, relaxation
-output: {path: out/book_table_5_4.json}
+output: {path: out/concentrator_location_drop.json}

@@ -2,10 +2,10 @@
 # Only terminal-to-concentrator costs exist (a rectangular table). The least cost is 15, which `optimal`
 # finds by the augmenting-path method of Example 5.6 and `greedy` also reaches here.
 problem:
-  nodes: book_table_5_2_nodes.csv
-  link_costs: book_table_5_2_costs.csv
+  nodes: terminal_assignment_nodes.csv
+  link_costs: terminal_assignment_costs.csv
   distance_metric: explicit
 algorithm: terminal_assignment
 slots:
   assignment: {method: optimal}      # or greedy (add `exchange: true` under params to improve it)
-output: {path: out/book_table_5_2.json}
+output: {path: out/terminal_assignment_optimal.json}

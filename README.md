@@ -134,7 +134,7 @@ a,b,cost
 1,2,6
 ```
 
-List each link once (costs are symmetric; a duplicate is rejected). **A pair you don't list has no link**: the algorithms never use it, and a terminal or node that ends up with no usable link is reported as an error. Leave out pairs freely for a partial network, or for rectangular data such as terminals-by-concentrators (`examples/book_table_5_5.yaml`). `esau_williams` is the one method that needs the center linked to every node, since it starts from a star; `unified`, `greedy` and `sharma` work on sparser networks. The cost then plays the role of distance everywhere, so a discrete tariff's `cost_per_distance: 1.0` makes the total cost the sum of the chosen link costs. `examples/book_fig_5_1.yaml` reproduces a worked example from Kershenbaum's book this way: Greedy gives 41 (Example 5.2), Sharma's sweep gives 36 clockwise and 35 counterclockwise, and Esau-Williams gives 35 (Example 5.3), which the book says is optimal; an exhaustive search over all spanning trees agrees. The tests follow the order in which the book's examples accept links.
+List each link once (costs are symmetric; a duplicate is rejected). **A pair you don't list has no link**: the algorithms never use it, and a terminal or node that ends up with no usable link is reported as an error. Leave out pairs freely for a partial network, or for rectangular data such as terminals-by-concentrators (`examples/concentrator_location_rectangular.yaml`). `esau_williams` is the one method that needs the center linked to every node, since it starts from a star; `unified`, `greedy` and `sharma` work on sparser networks. The cost then plays the role of distance everywhere, so a discrete tariff's `cost_per_distance: 1.0` makes the total cost the sum of the chosen link costs. `examples/centralized_tree_explicit_costs.yaml` reproduces a worked example from Kershenbaum's book this way: Greedy gives 41 (Example 5.2), Sharma's sweep gives 36 clockwise and 35 counterclockwise, and Esau-Williams gives 35 (Example 5.3), which the book says is optimal; an exhaustive search over all spanning trees agrees. The tests follow the order in which the book's examples accept links.
 
 ### Demands
 
@@ -166,27 +166,27 @@ With a discrete tariff each link gets the cheapest line type that carries its fl
 `concentrator_location` takes terminals (nodes with `terminal` true, except the center), candidate sites (nodes with `site_cost`), and a `center`. The cost of linking terminal *i* to site *j* is their link cost or distance, and 0 for a node that is both. `total_cost` is the cost of the chosen concentrators plus every terminal's connection cost.
 
 ```bash
-sand-mcp run examples/book_table_5_4.yaml     # change `method: drop` to add or relaxation
+sand-mcp run examples/concentrator_location_drop.yaml     # change `method: drop` to add or relaxation
 ```
 
 This is the book's Table 5.4 problem, and it reproduces the book's results: Drop 367 with concentrators 5 and 9, Add 374, and a Relaxation lower bound of 367, so Drop's solution is provably optimal. `add` needs a `center` and supports capacity (`capacity`, or `site_capacity` per site, plus `th_move` for moving terminals between concentrators); `drop` and `relaxation` are uncapacitated. The capacitated `add` reproduces the book's Figure 5.11 (capacity 3, cost 386), and `relaxation` matches every entry of the book's Table 5.9 trace.
 
-`examples/book_table_5_5.yaml` is the book's small rectangular example, with no center and only terminal-to-concentrator links; its relaxation bound is 21 and its solution costs 22.
+`examples/concentrator_location_rectangular.yaml` is the book's small rectangular example, with no center and only terminal-to-concentrator links; its relaxation bound is 21 and its solution costs 22.
 
-`examples/book_table_5_3.yaml` runs `terminal_clustering` with COM on the book's ten-terminal example.
+`examples/terminal_clustering_com.yaml` runs `terminal_clustering` with COM on the book's ten-terminal example.
 
 ### Terminal assignment
 
-`terminal_assignment` connects each terminal to one of the given concentrators (nodes with `site_capacity` or `site_cost`) at least cost, within capacity. Give terminals a `weight` so that capacities bind; with weight 1, a capacity of 2 means two terminals. `examples/book_table_5_2.yaml` is the book's six-terminal example, with only terminal-to-concentrator costs: its least cost is 15.
+`terminal_assignment` connects each terminal to one of the given concentrators (nodes with `site_capacity` or `site_cost`) at least cost, within capacity. Give terminals a `weight` so that capacities bind; with weight 1, a capacity of 2 means two terminals. `examples/terminal_assignment_optimal.yaml` is the book's six-terminal example, with only terminal-to-concentrator costs: its least cost is 15.
 
 - `greedy` takes the terminal that would lose most if its nearest concentrator filled up (`alpha`, near 1, controls this) and works for any weights. It can fail when the capacity is very tight; `exchange: true` then swaps or moves terminals to improve the result.
 - `optimal` finds the least-cost assignment with the book's augmenting-path method (terminals of equal weight only).
 
 ### Bin packing and loops
 
-`bin_packing` packs terminal weights onto lines of a fixed capacity, largest first. `examples/book_example_5_4.yaml` is the book's Example 5.4: First Fit needs three lines and Best Fit two, as in its Table 5.1.
+`bin_packing` packs terminal weights onto lines of a fixed capacity, largest first. `examples/bin_packing_best_fit.yaml` is the book's Example 5.4: First Fit needs three lines and Best Fit two, as in its Table 5.1.
 
-`loop_design` joins terminals into loops through the center (Clarke-Wright): every terminal starts on its own loop with two direct links, and loops merge at their end nodes while that saves money. The formula for the saving is garbled in the scan I worked from, so this is the standard Clarke-Wright saving, c_i0 + c_j0 - c_ij; check it against your copy of the book. Dual-homed loops (two centers) are not implemented. `examples/book_fig_5_1_loops.yaml` runs it on Figure 5.1's nodes.
+`loop_design` joins terminals into loops through the center (Clarke-Wright): every terminal starts on its own loop with two direct links, and loops merge at their end nodes while that saves money. The formula for the saving is garbled in the scan I worked from, so this is the standard Clarke-Wright saving, c_i0 + c_j0 - c_ij; check it against your copy of the book. Dual-homed loops (two centers) are not implemented. `examples/loop_design_explicit_costs.yaml` runs it on Figure 5.1's nodes.
 
 For the Unified-family tree methods (`prim`, `martin`, `vam`, `weight`, `hybrid`) the book gives the idea but no worked numbers. They are tested against independent implementations (Prim and Martin) and against the heap-based methods (Esau-Williams and Kruskal expressed as V functions), and on average they rank as the book says: Esau-Williams best, Prim's weakest. They re-evaluate every tradeoff after each merge, so they are slower than `unified` on large problems.
 

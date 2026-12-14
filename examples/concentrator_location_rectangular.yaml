@@ -2,10 +2,10 @@
 # Only the terminal-to-concentrator links are listed; every other pair has no link.
 # Book results: Relaxation lower bound 21 (via Tables 5.6-5.8) and a solution of cost 22.
 problem:
-  nodes: book_table_5_5_nodes.csv
-  link_costs: book_table_5_5_costs.csv
+  nodes: rectangular_location_nodes.csv
+  link_costs: rectangular_location_costs.csv
   distance_metric: explicit
 algorithm: concentrator_location
 slots:
   location: {method: relaxation}
-output: {path: out/book_table_5_5.json}
+output: {path: out/concentrator_location_rectangular.json}

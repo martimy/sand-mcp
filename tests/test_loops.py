@@ -104,6 +104,6 @@ def test_validation():
 
 
 def test_example_file_runs():
-    s = run_file(EX / "book_fig_5_1_loops.yaml", write=False)
+    s = run_file(EX / "loop_design_explicit_costs.yaml", write=False)
     assert s.algorithm == "loop_design" and s.total_cost == pytest.approx(sum(l.cost for l in s.links))
     assert set(s.assignment) == {"1", "2", "3", "4", "5"} and s.metrics["saving_pct"] > 0

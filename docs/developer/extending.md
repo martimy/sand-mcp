@@ -68,9 +68,9 @@ Test the rule, not just "it runs": the expected bins, the largest-first ordering
 ### 3. Check discovery
 
 ```bash
-sand-mcp list                                  # next_fit appears under packing
-sand-mcp describe packing/next_fit             # its params as JSON Schema
-sand-mcp run examples/book_example_5_4.yaml    # switch the YAML method and inspect the result
+sand-mcp list                                      # next_fit appears under packing
+sand-mcp describe packing/next_fit                 # its params as JSON Schema
+sand-mcp run examples/bin_packing_best_fit.yaml    # switch the YAML method and inspect the result
 ```
 
 Nothing else needs editing. The registry, `list`, `describe`, the MCP tools and JSON schema

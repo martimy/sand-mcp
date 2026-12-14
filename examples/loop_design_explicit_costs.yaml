@@ -1,11 +1,11 @@
 # The nodes of Figure 5.1 of Kershenbaum's book connected on loops through node 0 instead of a tree
 # (Clarke-Wright, section 5.1.6). The book gives no numbers for this, so the result is this implementation's.
 problem:
-  nodes: book_fig_5_1_nodes.csv
-  link_costs: book_fig_5_1_costs.csv
+  nodes: six_node_network_nodes.csv
+  link_costs: six_node_network_costs.csv
   distance_metric: explicit
 algorithm: loop_design
 params: {center: "0", capacity: 3}
 slots:
   loops: {method: clarke_wright, params: {tsp: exact}}
-output: {path: out/book_fig_5_1_loops.json}
+output: {path: out/loop_design_explicit_costs.json}

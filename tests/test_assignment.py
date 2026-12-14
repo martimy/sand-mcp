@@ -150,7 +150,7 @@ def test_partial_cost_tables_and_clear_errors():
 
 
 def test_terminal_assignment_algorithm_and_example_files():
-    s = run_file(EX / "book_table_5_2.yaml", write=False)
+    s = run_file(EX / "terminal_assignment_optimal.yaml", write=False)
     assert s.algorithm == "terminal_assignment" and s.total_cost == 15 == sum(l.cost for l in s.links)
     assert set(s.assignment) == set(T52) and s.slots_used == {"assignment": "optimal"}
     assert s.metrics["max_load"] == 2 and s.metrics["max_utilization"] == 1 and s.concentrators == ["G", "H", "I"]

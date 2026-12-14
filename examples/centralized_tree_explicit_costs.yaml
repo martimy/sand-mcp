@@ -3,8 +3,8 @@
 # so only the angular order of the nodes around node 0 matters.
 # Unit node weights and a branch capacity of 3 are inferred from the book's description of Sharma's result.
 problem:
-  nodes: book_fig_5_1_nodes.csv
-  link_costs: book_fig_5_1_costs.csv
+  nodes: six_node_network_nodes.csv
+  link_costs: six_node_network_costs.csv
   distance_metric: explicit
   tariff:
     type: discrete
@@ -14,4 +14,4 @@ algorithm: centralized_tree
 params: {center: "0", capacity: 3}   # quote numeric node ids so YAML keeps them as text
 slots:
   tree: {method: esau_williams}
-output: {path: out/book_fig_5_1.json}
+output: {path: out/centralized_tree_explicit_costs.json}

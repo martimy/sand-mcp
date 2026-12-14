@@ -22,7 +22,7 @@ def load(name):
 
 @pytest.fixture(scope="module")
 def t54():
-    return load("book_table_5_4.yaml")[1]
+    return load("concentrator_location_drop.yaml")[1]
 
 
 # ------------------------------------------------------------------ Table 5.4 ----
@@ -55,7 +55,7 @@ def solve(cfg, problem, method):
 
 
 def test_concentrator_location_reports_costs_and_links(t54):
-    cfg, _ = load("book_table_5_4.yaml")
+    cfg, _ = load("concentrator_location_drop.yaml")
     for method, cost in [("drop", 367), ("add", 374), ("relaxation", 367)]:
         s = solve(cfg, t54, method)
         assert s.total_cost == cost and s.slots_used == {"location": method}
@@ -100,13 +100,13 @@ def clusters_of(result):
 
 
 def test_com_reproduces_the_books_clusters():
-    _, p = load("book_table_5_3.yaml")
+    _, p = load("terminal_clustering_com.yaml")
     params = ComParams(n_clusters=3, weight_limit=4, cost_factor=0.5, cost_rounding="trunc")
     assert clusters_of(com(p, params=params)) == [["1", "2", "8", "9"], ["3", "4", "10"], ["5", "6", "7"]]
 
 
 def test_com_respects_its_limits():
-    _, p = load("book_table_5_3.yaml")
+    _, p = load("terminal_clustering_com.yaml")
     # the printed "<" would give 4 clusters; a weight of exactly 4 is allowed, 3 is not enough for these clusters
     big = com(p, params=ComParams(n_clusters=1, weight_limit=100, cost_factor=2))
     assert len(big) == 1
@@ -120,12 +120,12 @@ def test_com_respects_its_limits():
 
 
 def test_terminal_clustering_names_a_head_per_cluster():
-    cfg, p = load("book_table_5_3.yaml")
+    cfg, p = load("terminal_clustering_com.yaml")
     s = registry.resolve(cfg.algorithm, cfg.params, {k: v.model_dump() for k, v in cfg.slots.items()}).run(p)
     assert len(s.concentrators) == 3 and set(s.assignment) == {str(i) for i in range(1, 11)}
     assert all(s.assignment[h] == h for h in s.concentrators)
     assert s.total_cost == pytest.approx(sum(l.cost for l in s.links)) and s.metrics["max_cluster_weight"] == 4
-    assert run_file(EX / "book_table_5_3.yaml", write=False).total_cost == s.total_cost
+    assert run_file(EX / "terminal_clustering_com.yaml", write=False).total_cost == s.total_cost
 
 
 # --------------------------------------------------------------- properties ----
@@ -277,7 +277,7 @@ def test_add_needs_every_terminal_linked_to_the_center():
 
 
 def test_table_5_5_runs_from_its_example_files():
-    s = run_file(EX / "book_table_5_5.yaml", write=False)
+    s = run_file(EX / "concentrator_location_rectangular.yaml", write=False)
     assert s.metrics["lower_bound"] == 21 and s.total_cost == 22
     assert s.concentrators == ["c1", "c3"] and s.assignment == {"t1": "c3", "t2": "c1", "t3": "c1", "t4": "c3"}
     assert s.routes["t1->c3"] == ["t1", "c3"]                        # no center: routes end at the concentrator
