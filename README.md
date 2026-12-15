@@ -6,6 +6,8 @@ Telecommunications network design algorithms, driven by YAML configuration files
 
 **Status: alpha.** The interfaces may still change.
 
+[![Sand MCP server](https://mcprush.com/badge/sand-mcp/card.svg?theme=light)](https://mcprush.com/to/sand-mcp?ref=badge)
+
 ## Install
 
 ```bash
